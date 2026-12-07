@@ -21,6 +21,7 @@ import type {
   ResolvedLabels,
 } from '../types';
 import { useNow } from './useNow';
+import { useTooltip } from './useTooltip';
 
 interface MoreState {
   date: Date;
@@ -91,6 +92,9 @@ export function useCalendarValue<T extends CalendarItem>(
   );
 
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
+  const { tooltip, showTooltip, hideTooltip } = useTooltip(
+    !props.disableTooltip,
+  );
 
   // "+N more": the list is derived from the current items, so it follows data changes.
   const [more, setMore] = useState<MoreState | null>(null);
@@ -111,7 +115,10 @@ export function useCalendarValue<T extends CalendarItem>(
     [items, more],
   );
   // Closed when the period changes, or when its day has no items left.
-  useEffect(() => setMore(null), [view, range]);
+  useEffect(() => {
+    setMore(null);
+    hideTooltip();
+  }, [view, range, hideTooltip]);
   useEffect(() => {
     if (more && !moreItems.length) setMore(null);
   }, [more, moreItems]);
@@ -133,6 +140,8 @@ export function useCalendarValue<T extends CalendarItem>(
     hoveredKey: props.disableHoverEffect ? null : hoveredKey,
     setHoveredKey,
     openMore,
+    showTooltip,
+    hideTooltip,
     shift: (direction) => toDateKey(shiftDate(view, currentDate, direction)),
   };
 
@@ -143,6 +152,8 @@ export function useCalendarValue<T extends CalendarItem>(
     title: getTitle(view, currentDate, range, props.locale, monthYear),
     more: more && moreItems.length ? { ...more, items: moreItems } : null,
     closeMore,
+    tooltip,
+    hideTooltip,
   };
 }
 

@@ -22,6 +22,7 @@ timelines, a horizontal day timeline and hour-by-hour views.
 - **Themeable** with CSS variables, plus light, dark and automatic themes.
 - **Responsive**: adapts to the width it gets, not the window, down to phones.
 - **No side effects on your page**: no global CSS, no outer margin or padding.
+- **Tooltips** with the full text of items that are cut off.
 - **Accessible**: items and controls work with the keyboard and have labels.
 - **TypeScript**, React 18 and 19, ESM and CommonJS, `date-fns` as the only date library.
 
@@ -116,29 +117,30 @@ Dates can be ISO 8601 strings, `Date` objects or timestamps.
 
 ## Props
 
-| Prop                   | Type                                             | Default                                  | Description                                                                          |
-| ---------------------- | ------------------------------------------------ | ---------------------------------------- | ------------------------------------------------------------------------------------ |
-| `data`                 | `T[]`                                            | `[]`                                     | Items to show.                                                                       |
-| `activeTimeDateField`  | `string`                                         | —                                        | Date field, or two fields joined by `-` for a range.                                 |
-| `currentView`          | `CalendarView`                                   | `'MONTH'`                                | One of the [views](#views).                                                          |
-| `currentDate`          | `string \| Date`                                 | today                                    | A day in the period to show; `yyyy-MM-dd` or a `Date`.                               |
-| `setCurrentDate`       | `(date: string) => void`                         | —                                        | Shows the navigation. Receives the new date as `yyyy-MM-dd`.                         |
-| `onViewChange`         | `(view: CalendarView) => void`                   | —                                        | Shows the view switcher.                                                             |
-| `views`                | `CalendarView[]`                                 | all seven                                | Views offered by the switcher.                                                       |
-| `weekStartsOn`         | `0`–`6`                                          | `1`                                      | First day of the week, `0` is Sunday.                                                |
-| `locale`               | date-fns `Locale`                                | `enUS`                                   | Month and weekday names, and date formats.                                           |
-| `timeDateFormat`       | `{ day?, narrowDay?, hour?, monthYear?, time? }` | `{ day: 'EEE', hour: 'h a', time: 'p' }` | date-fns patterns for weekdays, hour labels, the toolbar title and item times.       |
-| `labels`               | `CalendarLabels`                                 | English                                  | `{ today, previous, next, allDay, close, viewSwitcher, more, views }`, all optional. |
-| `todayLabel`           | `string`                                         | `'Today'`                                | Shortcut for `labels.today`.                                                         |
-| `startHour`, `endHour` | `number`                                         | `0`, `24`                                | Hours shown in the timelines; `endHour` is exclusive.                                |
-| `scrollToHour`         | `number \| 'now'`                                | `'now'` on today, otherwise `8`          | Hour the timelines scroll to when the view or period changes.                        |
-| `dayMaxItems`          | `number \| 'auto'`                               | `3`                                      | Items per `MONTH` cell before "+N more"; `'auto'` fits the cell height.              |
-| `colorDots`            | `ColorDot[]`                                     | —                                        | Colored dots on days: `{ color, text, date }`.                                       |
-| `showColorDotsLegend`  | `boolean`                                        | `true`                                   | Lists the dot colors under the calendar.                                             |
-| `cellDisplayMode`      | `CellDisplayMode`                                | all expanded                             | Cells that show only their last item, per view. See below.                           |
-| `disableHoverEffect`   | `boolean`                                        | `false`                                  | Turns off the hover highlight of items.                                              |
-| `theme`                | `'light' \| 'dark' \| 'auto'`                    | `'light'`                                | `'auto'` follows the system setting.                                                 |
-| `className`, `style`   |                                                  |                                          | On the root element, for example for [CSS variables](#theming).                      |
+| Prop                   | Type                                             | Default                                                      | Description                                                                                     |
+| ---------------------- | ------------------------------------------------ | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| `data`                 | `T[]`                                            | `[]`                                                         | Items to show.                                                                                  |
+| `activeTimeDateField`  | `string`                                         | —                                                            | Date field, or two fields joined by `-` for a range.                                            |
+| `currentView`          | `CalendarView`                                   | `'MONTH'`                                                    | One of the [views](#views). Lowercase names work too.                                           |
+| `currentDate`          | `string \| Date`                                 | today                                                        | A day in the period to show; `yyyy-MM-dd` or a `Date`.                                          |
+| `setCurrentDate`       | `(date: string \| Date) => void`                 | —                                                            | Shows the navigation. Called with the new date as `yyyy-MM-dd`.                                 |
+| `onViewChange`         | `(view: CalendarView) => void`                   | —                                                            | Shows the view switcher.                                                                        |
+| `views`                | `CalendarView[]`                                 | all seven                                                    | Views offered by the switcher.                                                                  |
+| `weekStartsOn`         | `0`–`6`                                          | `1`                                                          | First day of the week, `0` is Sunday.                                                           |
+| `locale`               | date-fns `Locale`                                | `enUS`                                                       | Month and weekday names, and date formats.                                                      |
+| `timeDateFormat`       | `{ day?, narrowDay?, hour?, monthYear?, time? }` | `{ day: 'EEE', narrowDay: 'EEEEE', hour: 'h a', time: 'p' }` | date-fns patterns for weekdays, narrow weekdays, hour labels, the toolbar title and item times. |
+| `labels`               | `CalendarLabels`                                 | English                                                      | `{ today, previous, next, allDay, close, viewSwitcher, more, views }`, all optional.            |
+| `todayLabel`           | `string`                                         | `'Today'`                                                    | Shortcut for `labels.today`; wins when both are set.                                            |
+| `startHour`, `endHour` | `number`                                         | `0`, `24`                                                    | Hours shown in the timelines; `endHour` is exclusive.                                           |
+| `scrollToHour`         | `number \| 'now'`                                | `'now'` on today, otherwise `8`                              | Hour the timelines scroll to when the view or period changes.                                   |
+| `dayMaxItems`          | `number \| 'auto'`                               | `3`                                                          | Rows of items per week in `MONTH`, including "+N more"; `'auto'` fits the height.               |
+| `colorDots`            | `ColorDot[]`                                     | —                                                            | Colored dots on days: `{ color, text, date }`.                                                  |
+| `showColorDotsLegend`  | `boolean`                                        | `true`                                                       | Lists the dot colors under the calendar.                                                        |
+| `cellDisplayMode`      | `CellDisplayMode`                                | all expanded                                                 | Cells that show only their last item, per view. See below.                                      |
+| `disableHoverEffect`   | `boolean`                                        | `false`                                                      | Turns off the hover highlight of items.                                                         |
+| `disableTooltip`       | `boolean`                                        | `false`                                                      | Turns off the tooltip with the full text of cut-off items. See [Tooltips](#tooltips).           |
+| `theme`                | `'light' \| 'dark' \| 'auto'`                    | `'light'`                                                    | `'auto'` follows the system setting.                                                            |
+| `className`, `style`   |                                                  |                                                              | On the root element, for example for [CSS variables](#theming).                                 |
 
 `cellDisplayMode` collapses cells: `{ MONTH: { state: 'ALL_COLLAPSED' } }` for a whole
 view, or `{ WEEK_IN_PLACE: { state: 'CUSTOM', inactiveCells: ['2025-06-02 09:00:00'] } }`
@@ -177,6 +179,7 @@ string.
 | `renderMoreLink`                 | "+N more"                                 | `{ count, date, items }`                                                                                           |
 | `renderCellContent`              | Extra content in `MONTH` and `WEEK` cells | `{ date, dateInfo, items, isToday, isCurrentMonth }`                                                               |
 | `renderColorDot`, `renderLegend` | Color dots and their legend               | `(dot)`, `(dots)`                                                                                                  |
+| `renderTooltip`                  | The tooltip of a cut-off item             | `(item, info)`                                                                                                     |
 
 The calendar still positions and sizes everything; what a render prop returns fills its
 place. `info` describes the piece being drawn: `start`, `end`, `view`, `timeLabel`
@@ -197,32 +200,56 @@ empty for all-day items.
 />
 ```
 
+### Tooltips
+
+Items whose text does not fit, cut off with an ellipsis, wrapping out of a short item,
+or with the time hidden on a narrow screen, show a tooltip with the full title and
+time. It appears when the pointer rests on the item or the item gets keyboard focus.
+Items whose text fits show none, and touch, which has no hover, never does.
+
+`renderTooltip` sets the content, for example for items whose text is not in `title`,
+and `disableTooltip` turns the tooltip off. The tooltip is visual only: the item's
+accessible name already holds the full text.
+
+```jsx
+<Calendar
+  renderTooltip={(event, info) => (
+    <>
+      <strong>{event.name}</strong>
+      <div>{info.timeLabel}</div>
+      <div>{event.location}</div>
+    </>
+  )}
+/>
+```
+
 ## Theming
 
 `theme` picks the light or dark palette, or follows the system with `'auto'`. CSS
 variables change the rest. Set them with `style` or `className`, or on any element
 around the calendar:
 
-| Variable                             | Default        | Used for                              |
-| ------------------------------------ | -------------- | ------------------------------------- |
-| `--rlc-primary`                      | `#1a73e8`      | Accent: today, active view, focus     |
-| `--rlc-bg`                           | `#ffffff`      | Background                            |
-| `--rlc-surface`                      | `#f1f3f4`      | Hovered controls                      |
-| `--rlc-border`                       | `#dadce0`      | Grid lines                            |
-| `--rlc-text`                         | `#1f1f1f`      | Text                                  |
-| `--rlc-text-muted`                   | `#5f6368`      | Weekdays, hours, other months         |
-| `--rlc-event-bg`                     | `#039be5`      | Items without `bgColor`               |
-| `--rlc-event-text`                   | `#ffffff`      | Their text                            |
-| `--rlc-today-bg`, `--rlc-today-text` | primary, white | Today's date                          |
-| `--rlc-now-color`                    | `#ea4335`      | Current-time line                     |
-| `--rlc-radius`                       | `8px`          | Corner radius                         |
-| `--rlc-font-family`                  | inherited      | Font                                  |
-| `--rlc-font-size`                    | `14px`         | Base size; everything scales with it  |
-| `--rlc-hour-height`                  | `48px`         | An hour in the timelines              |
-| `--rlc-gutter-width`                 | `56px`         | The hour column                       |
-| `--rlc-item-height`                  | `22px`         | Items in month, week and all-day rows |
-| `--rlc-month-row-height`             | `7.5em`        | Minimum height of a week in `MONTH`   |
-| `--rlc-hour-width`                   | `88px`         | An hour in `DAY_REVERSE`              |
+| Variable                                 | Default          | Used for                              |
+| ---------------------------------------- | ---------------- | ------------------------------------- |
+| `--rlc-primary`                          | `#1a73e8`        | Accent: today, active view, focus     |
+| `--rlc-bg`                               | `#ffffff`        | Background                            |
+| `--rlc-surface`                          | `#f1f3f4`        | Hovered controls                      |
+| `--rlc-border`                           | `#dadce0`        | Grid lines                            |
+| `--rlc-text`                             | `#1f1f1f`        | Text                                  |
+| `--rlc-text-muted`                       | `#5f6368`        | Weekdays, hours, other months         |
+| `--rlc-event-bg`                         | `#039be5`        | Items without `bgColor`               |
+| `--rlc-event-text`                       | `#ffffff`        | Their text                            |
+| `--rlc-today-bg`, `--rlc-today-text`     | primary, white   | Today's date                          |
+| `--rlc-now-color`                        | `#ea4335`        | Current-time line                     |
+| `--rlc-tooltip-bg`, `--rlc-tooltip-text` | `#3c4043`, white | [Tooltips](#tooltips)                 |
+| `--rlc-radius`                           | `8px`            | Corner radius                         |
+| `--rlc-font-family`                      | inherited        | Font                                  |
+| `--rlc-font-size`                        | `14px`           | Base size; everything scales with it  |
+| `--rlc-hour-height`                      | `48px`           | An hour in the timelines              |
+| `--rlc-gutter-width`                     | `56px`           | The hour column                       |
+| `--rlc-item-height`                      | `22px`           | Items in month, week and all-day rows |
+| `--rlc-month-row-height`                 | `7.5em`          | Minimum height of a week in `MONTH`   |
+| `--rlc-hour-width`                       | `88px`           | An hour in `DAY_REVERSE`              |
 
 The dark theme has its own defaults; variables you set win in both.
 
@@ -263,7 +290,8 @@ import { de } from 'date-fns/locale';
 ## TypeScript
 
 Types and enums are exported. Pass your item type to `Calendar` to type the items in
-every callback and render prop:
+every callback and render prop. `setCurrentDate` is typed `(date: string | Date) => void`,
+so keep the date in `useState<string | Date>`:
 
 ```tsx
 import { useState } from 'react';
@@ -320,7 +348,7 @@ const labels = { ...DEFAULT_LABELS, today: 'Now' };
 | `DEFAULT_LABELS`                            | English texts of every label                                    |
 | `DEFAULT_FORMATS`                           | date-fns patterns for weekdays, hours and item times            |
 | `DEFAULT_VIEW`, `DEFAULT_WEEK_STARTS_ON`    | `'MONTH'`, `1` (Monday)                                         |
-| `DEFAULT_DAY_MAX_ITEMS`                     | Items per `MONTH` cell before "+N more" (`3`)                   |
+| `DEFAULT_DAY_MAX_ITEMS`                     | Rows per week in `MONTH`, including "+N more" (`3`)             |
 | `DEFAULT_SCROLL_HOUR`                       | Hour the timelines scroll to when today is not shown (`8`)      |
 | `MIN_ITEM_MINUTES`, `MOMENT_ITEM_MINUTES`   | Shortest drawn timeline item (`20`), item without an end (`30`) |
 | `COMPACT_ITEM_MINUTES`                      | Timeline items shorter than this are drawn on one line (`45`)   |
@@ -365,7 +393,8 @@ Current versions of Chrome, Edge, Firefox and Safari: Chrome and Edge 111+, Fire
 
 ## Upgrading from 2.x
 
-The props and callbacks are the same. What changed:
+The props and callbacks are the same. What changed (step by step in the
+[migration guide](https://calendar-react.com/migration)):
 
 - **Styles**: new class names (`rlc-*`) and CSS variables (`--rlc-*`); the old ones are
   gone. The calendar no longer resets margins on the whole page and has no outer margin.

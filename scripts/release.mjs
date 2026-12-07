@@ -325,7 +325,7 @@ async function main() {
   step('Lint');
   run('npm', ['run', 'lint']);
 
-  step('Tests (Cypress component tests)');
+  step('Tests (unit and Cypress component tests)');
   run('npm', ['test']);
 
   step('Build');

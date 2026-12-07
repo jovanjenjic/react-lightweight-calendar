@@ -3,6 +3,7 @@ import { createContext, useContext } from 'react';
 import type { DEFAULT_FORMATS } from './constants';
 import { formatItemTime } from './core/format';
 import { isMultiDay, type NormalizedItem } from './core/items';
+import type { TooltipState } from './hooks/useTooltip';
 import type {
   CalendarItem,
   CalendarProps,
@@ -33,6 +34,9 @@ export interface CalendarContextValue {
   setHoveredKey: (key: string | null) => void;
   /** Opens the list of a day's items next to `anchor`. */
   openMore: (date: Date, anchor: HTMLElement) => void;
+  /** Shows the tooltip of an item after a short delay. */
+  showTooltip: (tooltip: TooltipState) => void;
+  hideTooltip: () => void;
   /** `yyyy-MM-dd` of the period before (-1) or after (1) the current one. */
   shift: (direction: -1 | 1) => string;
 }

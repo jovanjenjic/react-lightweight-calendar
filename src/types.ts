@@ -254,7 +254,7 @@ export interface CalendarProps<T extends CalendarItem = CalendarItem> {
   endHour?: number;
   /** Hour to scroll hour-based views to, or `'now'`. Default `'now'` for today, otherwise 8. */
   scrollToHour?: number | 'now';
-  /** Items per day before "+N more" in MONTH, or `'auto'` to fit the cell height. Default 3. */
+  /** Rows of items per week in MONTH, including "+N more", or `'auto'` to fit the cell height. Default 3. */
   dayMaxItems?: number | 'auto';
 
   colorDots?: ColorDot[];
@@ -262,6 +262,8 @@ export interface CalendarProps<T extends CalendarItem = CalendarItem> {
   showColorDotsLegend?: boolean;
   cellDisplayMode?: CellDisplayMode;
   disableHoverEffect?: boolean;
+  /** Turns off the tooltip with the full text of items whose text is cut off. */
+  disableTooltip?: boolean;
 
   /** `'light'` (default), `'dark'`, or `'auto'` to follow the system setting. */
   theme?: CalendarTheme;
@@ -273,6 +275,11 @@ export interface CalendarProps<T extends CalendarItem = CalendarItem> {
   renderItemText?: (item: T, info: ItemRenderInfo) => ReactNode;
   renderHeaderItem?: (item: T, extras: HeaderItemExtras) => ReactNode;
   renderHeaderItemText?: (item: T, info: ItemRenderInfo) => ReactNode;
+  /**
+   * Content of the tooltip shown on items whose text is cut off. Default: the item's
+   * `title` and time. Return `null` for no tooltip on that item.
+   */
+  renderTooltip?: (item: T, info: ItemRenderInfo) => ReactNode;
 
   /* Part rendering */
   renderNavigation?: (props: NavigationRenderProps) => ReactNode;

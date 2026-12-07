@@ -1,10 +1,17 @@
 import cn from 'classnames';
-import type { CSSProperties, MouseEvent, ReactNode } from 'react';
+import type {
+  CSSProperties,
+  FocusEvent,
+  MouseEvent,
+  PointerEvent,
+  ReactNode,
+} from 'react';
 import { createItemInfo, useCalendar, type ItemPiece } from '../context';
 import { readableTextColor } from '../core/color';
 import type { NormalizedItem } from '../core/items';
 import type { ItemRenderInfo } from '../types';
 import { clickOnEnterOrSpace } from './keyboard';
+import { isTextClipped } from './Tooltip';
 
 /**
  * How an item is drawn: `bar` for all-day and multi-day items, `dot` for timed items
@@ -70,11 +77,34 @@ export function EventItem({
     props.onItemClick?.(item, event);
   };
 
+  // A tooltip with the full text, when some of it is cut off.
+  const hasTooltip =
+    !props.disableTooltip && !!(props.renderTooltip || title || info.timeLabel);
+  const showTooltip = (element: HTMLElement) => {
+    if (hasTooltip && isTextClipped(element)) {
+      ctx.showTooltip({ anchor: element, item, info });
+    }
+  };
+  const onPointerEnter = (event: PointerEvent<HTMLElement>) => {
+    // Touch has no hover; a tap is a click.
+    if (event.pointerType !== 'touch') showTooltip(event.currentTarget);
+  };
+  const onFocus = (event: FocusEvent<HTMLElement>) => {
+    if (hoverable) ctx.setHoveredKey(n.key);
+    // Keyboard focus only, not the focus a click gives.
+    if (event.currentTarget.matches(':focus-visible')) {
+      showTooltip(event.currentTarget);
+    }
+  };
+  const onBlur = () => {
+    if (hoverable) ctx.setHoveredKey(null);
+    ctx.hideTooltip();
+  };
+
   return (
     <div
       role="button"
       tabIndex={0}
-      title={[title, info.timeLabel].filter(Boolean).join(' · ') || undefined}
       className={cn(
         'rlc-event',
         `rlc-event--${variant}`,
@@ -89,8 +119,11 @@ export function EventItem({
       onKeyDown={clickOnEnterOrSpace}
       onMouseEnter={hoverable ? () => ctx.setHoveredKey(n.key) : undefined}
       onMouseLeave={hoverable ? () => ctx.setHoveredKey(null) : undefined}
-      onFocus={hoverable ? () => ctx.setHoveredKey(n.key) : undefined}
-      onBlur={hoverable ? () => ctx.setHoveredKey(null) : undefined}
+      onPointerEnter={onPointerEnter}
+      onPointerLeave={ctx.hideTooltip}
+      onPointerDown={ctx.hideTooltip}
+      onFocus={onFocus}
+      onBlur={onBlur}
     >
       {content}
     </div>
