@@ -3,6 +3,9 @@
 Releases are published to npm by one command. It runs every check first and
 publishes only if all of them pass.
 
+First rename `## Unreleased` in [CHANGELOG.md](./CHANGELOG.md) to the new version and
+merge that; the script does not touch the changelog.
+
 ```bash
 nvm use                       # Node 24 (see .nvmrc)
 npm login                     # once, or when the npm token expires
