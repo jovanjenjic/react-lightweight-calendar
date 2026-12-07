@@ -26,6 +26,15 @@
   next to the new one. Tests that found items by `[title^="..."]` can match their text
   instead.
 
+### Fixed
+
+- In `MONTH` the last row of items could be cut off, and busy weeks spilled into the
+  next one. Weeks are now as tall as their items and equally tall. When they do not fit
+  the calendar's height, they scroll under the weekday names.
+- `dayMaxItems="auto"` shrinks the weeks to the calendar's height, below
+  `--rlc-month-row-height`, and scrolls only when not even one row fits. It no longer
+  counts a row that only partly fits.
+
 ## 3.0.2
 
 ### Documentation

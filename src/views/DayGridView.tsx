@@ -18,7 +18,7 @@ interface ViewProps {
 
 /** MONTH and WEEK: rows of day cells, items in lanes, "+N more" on busy days. */
 export function DayGridView({ items, range }: ViewProps) {
-  const { view, props } = useCalendar();
+  const { view, props, collapsedCells } = useCalendar();
   const isMonth = view === 'MONTH';
   const weeks = useMemo(() => {
     const result: Date[][] = [];
@@ -38,12 +38,19 @@ export function DayGridView({ items, range }: ViewProps) {
     setting === 'auto'
       ? (autoRows ?? DEFAULT_DAY_MAX_ITEMS)
       : Math.max(1, setting);
+  const layouts = useMemo(
+    () => weeks.map((days) => layoutWeek(items, days, maxRows, collapsedCells)),
+    [weeks, items, maxRows, collapsedCells],
+  );
+  // Every week has room for as many rows as the busiest one, so all are equally tall.
+  const rowCount = Math.max(...layouts.map((layout) => layout.rowCount));
 
   return (
     <div
       className={cn(
         'rlc-daygrid',
         isMonth ? 'rlc-daygrid--month' : 'rlc-daygrid--week',
+        setting === 'auto' && 'rlc-daygrid--auto',
       )}
       role="grid"
     >
@@ -53,12 +60,12 @@ export function DayGridView({ items, range }: ViewProps) {
         ))}
       </div>
       <div className="rlc-daygrid__weeks" ref={weeksRef}>
-        {weeks.map((week) => (
+        {weeks.map((week, i) => (
           <WeekRow
             key={toDateKey(week[0])}
             days={week}
-            items={items}
-            maxRows={maxRows}
+            layout={layouts[i]}
+            rowCount={rowCount}
           />
         ))}
       </div>
@@ -101,33 +108,41 @@ function WeekdayHeader({ day, column }: { day: Date; column: number }) {
   );
 }
 
+/** A week's items in at most `maxRows` rows, "+N more" included. */
+function layoutWeek(
+  items: NormalizedItem[],
+  days: Date[],
+  maxRows: number,
+  collapsedDays: ReadonlySet<string>,
+) {
+  const full = layoutDayRow(items, days, { collapsedDays, maxLanes: maxRows });
+  const layout =
+    maxRows === Infinity || !full.hidden.some((h) => h.length)
+      ? full
+      : // Something is hidden: free the last row for "+N more".
+        layoutDayRow(items, days, {
+          collapsedDays,
+          maxLanes: Math.max(maxRows - 1, 0),
+        });
+  const hasMore = layout.hidden.some((h) => h.length);
+  return { ...layout, rowCount: layout.laneCount + (hasMore ? 1 : 0) };
+}
+
 function WeekRow({
   days,
-  items,
-  maxRows,
+  layout,
+  rowCount,
 }: {
   days: Date[];
-  items: NormalizedItem[];
-  maxRows: number;
+  layout: ReturnType<typeof layoutWeek>;
+  /** Item rows of the busiest week. */
+  rowCount: number;
 }) {
   const ctx = useCalendar();
   const { props, view, labels } = ctx;
   const isMonth = view === 'MONTH';
   const month = ctx.currentDate.getMonth();
 
-  const layout = useMemo(() => {
-    const options = { collapsedDays: ctx.collapsedCells };
-    const full = layoutDayRow(items, days, { ...options, maxLanes: maxRows });
-    if (maxRows === Infinity || !full.hidden.some((h) => h.length)) return full;
-    // Something is hidden: free the last row for "+N more".
-    return layoutDayRow(items, days, {
-      ...options,
-      maxLanes: Math.max(maxRows - 1, 0),
-    });
-  }, [items, days, maxRows, ctx.collapsedCells]);
-
-  const hasMore = layout.hidden.some((h) => h.length);
-  const rowCount = layout.laneCount + (hasMore ? 1 : 0);
   const dateInfo = (day: Date) =>
     createDateInfo(day, { today: ctx.now, currentMonth: month });
 
@@ -228,7 +243,7 @@ function WeekRow({
               key={column}
               type="button"
               className="rlc-btn rlc-more"
-              style={{ gridColumn: column + 1, gridRow: rowCount + 1 }}
+              style={{ gridColumn: column + 1, gridRow: layout.rowCount + 1 }}
               onClick={onMoreClick(column)}
             >
               {props.renderMoreLink
