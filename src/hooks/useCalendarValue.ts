@@ -126,6 +126,7 @@ export function useCalendarValue<T extends CalendarItem>(
   const value: CalendarContextValue = {
     props: props as CalendarProps<CalendarItem>,
     view,
+    items,
     currentDate,
     weekStartsOn,
     locale: props.locale,

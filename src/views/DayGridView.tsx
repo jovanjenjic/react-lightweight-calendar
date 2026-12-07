@@ -5,7 +5,7 @@ import { DayNumber } from '../components/DayNumber';
 import { EventItem } from '../components/EventItem';
 import { WeekdayLabel } from '../components/WeekdayLabel';
 import { DEFAULT_DAY_MAX_ITEMS } from '../constants';
-import { useCalendar } from '../context';
+import { createCellInfo, useCalendar } from '../context';
 import { createDateInfo, toDateKey, type ViewRange } from '../core/date';
 import type { NormalizedItem } from '../core/items';
 import { layoutDayRow } from '../core/layout';
@@ -67,12 +67,27 @@ export function DayGridView({ items, range }: ViewProps) {
 }
 
 function WeekdayHeader({ day, column }: { day: Date; column: number }) {
-  const { props, currentDate, weekStartsOn } = useCalendar();
-  const onClick = (event: MouseEvent<HTMLElement>) => {
-    // The weekday in the week of `currentDate`, as in 1.x and 2.x.
-    const date = addDays(startOfWeek(currentDate, { weekStartsOn }), column);
-    props.onDayStringClick?.(toDateKey(date), event);
-  };
+  const ctx = useCalendar();
+  const { props, currentDate, weekStartsOn } = ctx;
+  // The weekday in the week of `currentDate`, as in 1.x and 2.x.
+  const date = addDays(startOfWeek(currentDate, { weekStartsOn }), column);
+  const onClick = (event: MouseEvent<HTMLElement>) =>
+    props.onDayStringClick?.(
+      toDateKey(date),
+      event,
+      createCellInfo(ctx, date, { currentMonth: currentDate.getMonth() }),
+    );
+
+  if (props.renderWeekday) {
+    return (
+      <div className="rlc-weekday" role="columnheader" onClick={onClick}>
+        {props.renderWeekday({
+          date,
+          weekdayLabel: format(date, ctx.formats.day, { locale: ctx.locale }),
+        })}
+      </div>
+    );
+  }
   return (
     <div className="rlc-weekday" role="columnheader">
       <button
@@ -148,7 +163,12 @@ function WeekRow({
                 key === ctx.todayKey && 'rlc-cell--today',
                 ctx.collapsedCells.has(key) && 'rlc-cell--collapsed',
               )}
-              onClick={(event) => props.onCellClick?.(dateInfo(day), event)}
+              onClick={(event) =>
+                props.onCellClick?.(
+                  createCellInfo(ctx, day, { currentMonth: month }),
+                  event,
+                )
+              }
             >
               {props.renderCellContent && (
                 <div className="rlc-cell__content">

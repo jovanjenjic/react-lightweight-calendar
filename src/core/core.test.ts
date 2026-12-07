@@ -12,6 +12,7 @@ import {
 } from './date';
 import {
   belongsToAllDayRow,
+  itemsInRange,
   lastDayOf,
   normalizeItems,
   parseActiveField,
@@ -201,6 +202,43 @@ describe('normalizeItems', () => {
       'endTime',
     ]);
     expect(parseActiveField(' createdAt ')).toEqual(['createdAt', 'createdAt']);
+  });
+});
+
+describe('itemsInRange', () => {
+  const items = normalizeItems(
+    [
+      { id: 'before', s: iso(2025, 6, 2, 8), e: iso(2025, 6, 2, 9) },
+      { id: 'overlap', s: iso(2025, 6, 2, 8, 30), e: iso(2025, 6, 2, 9, 15) },
+      { id: 'inside', s: iso(2025, 6, 2, 9, 10), e: iso(2025, 6, 2, 9, 20) },
+      { id: 'moment', s: iso(2025, 6, 2, 9) },
+      { id: 'at end', s: iso(2025, 6, 2, 10) },
+      { id: 'all day', s: '2025-06-02', e: '2025-06-02' },
+      { id: 'day before', s: '2025-06-01', e: '2025-06-01' },
+    ],
+    's-e',
+  );
+  const ids = (start: Date, end: Date) =>
+    itemsInRange(items, start, end).map((n) => n.item.id);
+
+  it('keeps items that overlap the period, end exclusive', () => {
+    expect(ids(local(2025, 6, 2, 9), local(2025, 6, 2, 10))).toEqual([
+      'all day',
+      'overlap',
+      'moment',
+      'inside',
+    ]);
+  });
+  it('keeps single moments that fall inside, and whole days', () => {
+    expect(ids(local(2025, 6, 2), local(2025, 6, 3))).toEqual([
+      'all day',
+      'before',
+      'overlap',
+      'moment',
+      'inside',
+      'at end',
+    ]);
+    expect(ids(local(2025, 6, 1), local(2025, 6, 2))).toEqual(['day before']);
   });
 });
 

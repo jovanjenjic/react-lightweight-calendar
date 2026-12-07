@@ -4,8 +4,8 @@ import { DayHeader } from '../components/DayHeader';
 import { EventItem } from '../components/EventItem';
 import { HourLabel } from '../components/HourLabel';
 import { COMPACT_ITEM_MINUTES } from '../constants';
-import { useCalendar } from '../context';
-import { createDateInfo, toDateKey, type ViewRange } from '../core/date';
+import { createCellInfo, createHourInfo, useCalendar } from '../context';
+import { toDateKey, type ViewRange } from '../core/date';
 import { belongsToAllDayRow, type NormalizedItem } from '../core/items';
 import { layoutDayRow, layoutTimeGrid } from '../core/layout';
 import { useHours } from '../hooks/useHours';
@@ -28,21 +28,25 @@ export function TimeGridView({
     () => layoutDayRow(items.filter(belongsToAllDayRow), days),
     [items, days],
   );
-  const columns = useMemo(() => {
-    const timed = items.filter((n) => !belongsToAllDayRow(n));
-    return days.map((day) =>
-      layoutTimeGrid(timed, day, { startHour, endHour }),
-    );
-  }, [items, days, startHour, endHour]);
+  const timed = useMemo(
+    () => items.filter((n) => !belongsToAllDayRow(n)),
+    [items],
+  );
+  const columns = useMemo(
+    () => days.map((day) => layoutTimeGrid(timed, day, { startHour, endHour })),
+    [timed, days, startHour, endHour],
+  );
 
   const bodyRef = useScrollToHour(range);
   const nowMinutes =
     ctx.now.getHours() * 60 + ctx.now.getMinutes() - startHour * 60;
   const showNow = nowMinutes >= 0 && nowMinutes < (endHour - startHour) * 60;
 
+  const slotInfo = (day: Date, hour: number) =>
+    createHourInfo(ctx, day, hour, timed);
   const onSlotClick =
     (day: Date, hour: number) => (event: MouseEvent<HTMLElement>) =>
-      props.onCellClick?.(createDateInfo(day, { hour, today: ctx.now }), event);
+      props.onCellClick?.(slotInfo(day, hour), event);
 
   return (
     <div
@@ -75,7 +79,7 @@ export function TimeGridView({
               style={{ gridColumn: i + 2, gridRow: '1 / -1' }}
               onClick={(event) =>
                 props.onCellHeaderClick?.(
-                  createDateInfo(day, { hour: 0, today: ctx.now }),
+                  createCellInfo(ctx, day, { hour: 0, wholeDay: true }),
                   event,
                 )
               }
@@ -134,7 +138,13 @@ export function TimeGridView({
                     key={hour}
                     className="rlc-slot"
                     onClick={onSlotClick(day, hour)}
-                  />
+                  >
+                    {props.renderSlotContent && (
+                      <div className="rlc-slot__content">
+                        {props.renderSlotContent(slotInfo(day, hour))}
+                      </div>
+                    )}
+                  </div>
                 ))}
                 <div className="rlc-timegrid__events">
                   {columns[i].map((s) => (

@@ -74,7 +74,7 @@ export function EventItem({
 
   const onClick = (event: MouseEvent<HTMLElement>) => {
     event.stopPropagation();
-    props.onItemClick?.(item, event);
+    props.onItemClick?.(item, event, info);
   };
 
   // A tooltip with the full text, when some of it is cut off.

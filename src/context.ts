@@ -1,13 +1,15 @@
 import type { Locale } from 'date-fns';
 import { createContext, useContext } from 'react';
 import type { DEFAULT_FORMATS } from './constants';
+import { createDateInfo } from './core/date';
 import { formatItemTime } from './core/format';
-import { isMultiDay, type NormalizedItem } from './core/items';
+import { isMultiDay, itemsInRange, type NormalizedItem } from './core/items';
 import type { TooltipState } from './hooks/useTooltip';
 import type {
   CalendarItem,
   CalendarProps,
   CalendarView,
+  CellInfo,
   ColorDot,
   ItemRenderInfo,
   ResolvedLabels,
@@ -18,6 +20,8 @@ import type {
 export interface CalendarContextValue {
   props: CalendarProps<CalendarItem>;
   view: CalendarView;
+  /** Items in the visible period, in display order. */
+  items: NormalizedItem[];
   currentDate: Date;
   weekStartsOn: WeekDay;
   locale: Locale | undefined;
@@ -56,6 +60,49 @@ export type ItemPiece = Pick<
   ItemRenderInfo,
   'isAllDay' | 'continuesBefore' | 'continuesAfter' | 'isCompact'
 >;
+
+/**
+ * The `CellInfo` of `day`, or of one hour of it, with the items that overlap it: those
+ * of `items`, or of every item in the view. `wholeDay` covers the whole day but keeps
+ * `hour` (day headers report `hour: 0`).
+ */
+export function createCellInfo(
+  ctx: CalendarContextValue,
+  day: Date,
+  options: {
+    hour?: number;
+    wholeDay?: boolean;
+    currentMonth?: number;
+    items?: NormalizedItem[];
+  },
+): CellInfo {
+  const {
+    hour,
+    wholeDay = hour === undefined,
+    currentMonth,
+    items = ctx.items,
+  } = options;
+  // Local hours, so an hour cell is one hour long on daylight saving days too.
+  const at = (h: number) =>
+    new Date(day.getFullYear(), day.getMonth(), day.getDate(), h);
+  const from = wholeDay ? 0 : (hour ?? 0);
+  const start = at(from);
+  const end = at(wholeDay ? 24 : from + 1);
+  return {
+    ...createDateInfo(day, { hour, currentMonth, today: ctx.now }),
+    start,
+    end,
+    items: itemsInRange(items, start, end).map((n) => n.item),
+  };
+}
+
+/** The `CellInfo` of one hour of `day`, with `hour` always set. */
+export const createHourInfo = (
+  ctx: CalendarContextValue,
+  day: Date,
+  hour: number,
+  items: NormalizedItem[],
+) => ({ ...createCellInfo(ctx, day, { hour, items }), hour });
 
 /** The `info` argument of the item renderers. */
 export function createItemInfo(

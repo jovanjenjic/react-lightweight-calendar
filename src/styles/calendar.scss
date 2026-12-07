@@ -774,6 +774,18 @@
   border-bottom: 0;
 }
 
+/* What renderSlotContent returns, under the items. */
+.rlc-slot__content {
+  height: 100%;
+  overflow: hidden;
+}
+
+/* In-place cells list their items, so the content fills the cell behind them. */
+.rlc-inplace__cell > .rlc-slot__content {
+  position: absolute;
+  inset: 0;
+}
+
 .rlc-timegrid__events {
   position: absolute;
   inset: 0 10px 0 0;
@@ -824,6 +836,7 @@
 }
 
 .rlc-inplace__cell {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--_item-gap);
