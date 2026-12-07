@@ -69,6 +69,18 @@ export interface DateInfo {
   timeDateUTC: string;
 }
 
+/** A cell or a day: its `DateInfo`, its period and your items in it. */
+export interface CellInfo<
+  T extends CalendarItem = CalendarItem,
+> extends DateInfo {
+  /** Start of the cell, local time. */
+  start: Date;
+  /** End of the cell, exclusive: an hour after `start`, or the next midnight for days. */
+  end: Date;
+  /** Your items in the cell; for a whole day, every item on that day. */
+  items: T[];
+}
+
 export interface ColorDot {
   color: string;
   text: string;
@@ -195,6 +207,13 @@ export interface DayNumberRenderProps {
   colorDot?: ColorDot;
 }
 
+export interface WeekdayRenderProps {
+  /** The weekday in the week of `currentDate`. */
+  date: Date;
+  /** Weekday name formatted with `timeDateFormat.day`. */
+  weekdayLabel: string;
+}
+
 export interface HourLabelRenderProps {
   hour: number;
   /** Formatted with `timeDateFormat.hour`. */
@@ -220,8 +239,6 @@ export interface CellContentRenderProps<T extends CalendarItem = CalendarItem> {
 /* -------------------------------------------------------------------------- */
 /* Props                                                                      */
 /* -------------------------------------------------------------------------- */
-
-type ClickHandler<V> = (value: V, event: MouseEvent<HTMLElement>) => void;
 
 export interface CalendarProps<T extends CalendarItem = CalendarItem> {
   /** Items to show. The array is never mutated. */
@@ -285,20 +302,52 @@ export interface CalendarProps<T extends CalendarItem = CalendarItem> {
   renderNavigation?: (props: NavigationRenderProps) => ReactNode;
   renderDayHeader?: (props: DayHeaderRenderProps) => ReactNode;
   renderDayNumber?: (props: DayNumberRenderProps) => ReactNode;
+  /** Weekday names above `MONTH` and `WEEK`. A click still calls `onDayStringClick`. */
+  renderWeekday?: (props: WeekdayRenderProps) => ReactNode;
   renderHourLabel?: (props: HourLabelRenderProps) => ReactNode;
   renderMoreLink?: (props: MoreLinkRenderProps<T>) => ReactNode;
   renderCellContent?: (props: CellContentRenderProps<T>) => ReactNode;
+  /** Extra content in the hour cells of the hour views, under the items. */
+  renderSlotContent?: (cell: CellInfo<T> & { hour: number }) => ReactNode;
   renderColorDot?: (dot: ColorDot) => ReactNode;
   renderLegend?: (dots: ColorDot[]) => ReactNode;
 
   /* Callbacks */
-  onItemClick?: ClickHandler<T>;
-  onCellClick?: ClickHandler<DateInfo>;
-  onCellHeaderClick?: ClickHandler<DateInfo>;
-  onDayNumberClick?: ClickHandler<string>;
-  onDayStringClick?: ClickHandler<string | Date>;
-  onHourClick?: ClickHandler<DateInfo | number>;
-  onColorDotClick?: ClickHandler<ColorDot>;
+  /** An item was clicked: your original object, and `info` about the clicked piece. */
+  onItemClick?: (
+    item: T,
+    event: MouseEvent<HTMLElement>,
+    info: ItemRenderInfo,
+  ) => void;
+  /** A day cell or an hour slot was clicked, outside its items. */
+  onCellClick?: (cell: CellInfo<T>, event: MouseEvent<HTMLElement>) => void;
+  /** A day header, or the all-day row of `WEEK_TIME` and `DAY`, was clicked. */
+  onCellHeaderClick?: (
+    cell: CellInfo<T>,
+    event: MouseEvent<HTMLElement>,
+  ) => void;
+  /** A day number was clicked: its date as `yyyy-MM-dd`, and that day. */
+  onDayNumberClick?: (
+    day: string,
+    event: MouseEvent<HTMLElement>,
+    cell: CellInfo<T>,
+  ) => void;
+  /**
+   * A weekday name was clicked: `yyyy-MM-dd`, or `currentDate` as given in day views,
+   * and that day.
+   */
+  onDayStringClick?: (
+    day: string | Date,
+    event: MouseEvent<HTMLElement>,
+    cell: CellInfo<T>,
+  ) => void;
+  /** An hour label was clicked: the hour in week views, a `DateInfo` in day views. */
+  onHourClick?: (
+    hour: number | DateInfo,
+    event: MouseEvent<HTMLElement>,
+  ) => void;
+  /** A color dot or a legend entry was clicked. */
+  onColorDotClick?: (dot: ColorDot, event: MouseEvent<HTMLElement>) => void;
   /** Called by "+N more". Without it, the calendar opens its own list of the day's items. */
   onMoreClick?: (
     date: Date,

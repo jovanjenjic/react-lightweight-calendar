@@ -9,6 +9,16 @@
   shows after the pointer rests on the item, or on keyboard focus, and is styled with
   the theme (`--rlc-tooltip-bg`, `--rlc-tooltip-text`, `.rlc-tooltip`).
 - `renderTooltip(item, info)` sets its content; `disableTooltip` turns it off.
+- Callbacks pass more about what was clicked. Existing arguments are unchanged:
+  - `onCellClick` and `onCellHeaderClick` receive a `CellInfo`: the `DateInfo` plus the
+    cell's `start`, `end` and your `items` in it.
+  - `onDayNumberClick` and `onDayStringClick` get the day's `CellInfo` as a third
+    argument.
+  - `onItemClick` gets the clicked piece's `info` as a third argument.
+- The `CellInfo` and `WeekdayRenderProps` types are exported.
+- `renderWeekday` replaces the weekday names above `MONTH` and `WEEK`.
+- `renderSlotContent(cell)` adds content to the hour cells of the hour views, such as
+  working hours or prices, under the items.
 
 ### Changed
 

@@ -2,8 +2,8 @@ import { useMemo, type CSSProperties, type MouseEvent } from 'react';
 import { DayHeader } from '../components/DayHeader';
 import { EventItem } from '../components/EventItem';
 import { HourLabel } from '../components/HourLabel';
-import { useCalendar } from '../context';
-import { createDateInfo, toDateKey, type ViewRange } from '../core/date';
+import { createHourInfo, useCalendar } from '../context';
+import { toDateKey, type ViewRange } from '../core/date';
 import type { NormalizedItem } from '../core/items';
 import { layoutHorizontal } from '../core/layout';
 import { useHours } from '../hooks/useHours';
@@ -31,8 +31,9 @@ export function DayReverseView({
   const nowMinutes =
     ctx.now.getHours() * 60 + ctx.now.getMinutes() - startHour * 60;
 
+  const slotInfo = (hour: number) => createHourInfo(ctx, day, hour, items);
   const onSlotClick = (hour: number) => (event: MouseEvent<HTMLElement>) =>
-    props.onCellClick?.(createDateInfo(day, { hour, today: ctx.now }), event);
+    props.onCellClick?.(slotInfo(hour), event);
 
   return (
     <div className="rlc-dayrev">
@@ -60,7 +61,13 @@ export function DayReverseView({
                 key={hour}
                 className="rlc-dayrev__slot"
                 onClick={onSlotClick(hour)}
-              />
+              >
+                {props.renderSlotContent && (
+                  <div className="rlc-slot__content">
+                    {props.renderSlotContent(slotInfo(hour))}
+                  </div>
+                )}
+              </div>
             ))}
             {segments.map((s) => (
               <EventItem

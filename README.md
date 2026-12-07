@@ -148,41 +148,68 @@ for single cells (`yyyy-MM-dd`, or `yyyy-MM-dd HH:mm:ss` for hour cells).
 
 ### Callbacks
 
-| Prop                | Receives                                                                        |
-| ------------------- | ------------------------------------------------------------------------------- |
-| `onItemClick`       | `(item, event)`, with your original object                                      |
-| `onCellClick`       | `(dateInfo, event)`                                                             |
-| `onCellHeaderClick` | `(dateInfo, event)`, from day headers and the all-day row                       |
-| `onDayNumberClick`  | `('yyyy-MM-dd', event)`                                                         |
-| `onDayStringClick`  | `('yyyy-MM-dd', event)` from weekday names; `currentDate` as given in day views |
-| `onHourClick`       | `(hour, event)` in week views, `(dateInfo, event)` in day views                 |
-| `onColorDotClick`   | `(dot, event)`                                                                  |
-| `onMoreClick`       | `(date, items, event)`; without it, a list of the day opens                     |
+| Prop                | Receives                                                                                          |
+| ------------------- | ------------------------------------------------------------------------------------------------- |
+| `onItemClick`       | `(item, event, info)`: your original object, and the [`info`](#render-props) of the clicked piece |
+| `onCellClick`       | `(cell, event)` from a day cell or an hour slot                                                   |
+| `onCellHeaderClick` | `(cell, event)` for the whole day, from day headers and the all-day row                           |
+| `onDayNumberClick`  | `('yyyy-MM-dd', event, cell)`                                                                     |
+| `onDayStringClick`  | `('yyyy-MM-dd', event, cell)` from weekday names; `currentDate` as given in day views             |
+| `onHourClick`       | `(hour, event)` in week views, `(dateInfo, event)` in day views                                   |
+| `onColorDotClick`   | `(dot, event)`                                                                                    |
+| `onMoreClick`       | `(date, items, event)`; without it, a list of the day opens                                       |
 
-`dateInfo` is `{ date, timeDate, timeDateUTC, day, month, year, hour?, isCurrentDay,
+`cell` is a `CellInfo`, a `DateInfo` with the cell's period and your items in it:
+
+```ts
+interface CellInfo<T> extends DateInfo {
+  start: Date; // the start of the cell, local time
+  end: Date; // exclusive: an hour after start, or the next midnight for days
+  items: T[]; // your items in the cell; for a whole day, every item on that day
+}
+```
+
+`DateInfo` is `{ date, timeDate, timeDateUTC, day, month, year, hour?, isCurrentDay,
 isCurrentMonth? }`. `timeDate` is the local key of the cell, `yyyy-MM-dd` or
 `yyyy-MM-dd HH:mm:ss` in hour cells, and `timeDateUTC` the start of the cell as an ISO
 string.
 
+```jsx
+<Calendar
+  data={events}
+  activeTimeDateField="start-end"
+  // A new event in an empty cell, or the list of what is already there.
+  onCellClick={({ start, end, items }) =>
+    items.length ? openList(items) : openNewEvent({ start, end })
+  }
+  onItemClick={(item, _event, info) => openEvent(item.id, info.start)}
+/>
+```
+
 ### Render props
 
-| Prop                             | Renders                                   | Arguments                                                                                                          |
-| -------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `renderItem`                     | Every item outside the all-day row        | `(item, isHovered, info)`                                                                                          |
-| `renderItemText`                 | The content of the default item           | `(item, info)`                                                                                                     |
-| `renderHeaderItem`               | An item in the all-day row                | `(item, { gridColumn, isFromPrevious, isFromNext, ...info })`                                                      |
-| `renderHeaderItemText`           | Its content                               | `(item, info)`                                                                                                     |
-| `renderNavigation`               | The toolbar                               | `{ title, currentDate, view, range, goToToday, goToPrevious, goToNext, canNavigate, views, onViewChange, labels }` |
-| `renderDayHeader`                | Column headers of the hour views          | `{ date, dateInfo, weekdayLabel, dayNumber, isToday, view, colorDot, onWeekdayClick, onDayNumberClick }`           |
-| `renderDayNumber`                | Day numbers in `MONTH` and `WEEK`         | `{ date, dateInfo, dayNumber, isToday, isCurrentMonth, colorDot }`                                                 |
-| `renderHourLabel`                | Hour labels                               | `{ hour, label, view }`                                                                                            |
-| `renderMoreLink`                 | "+N more"                                 | `{ count, date, items }`                                                                                           |
-| `renderCellContent`              | Extra content in `MONTH` and `WEEK` cells | `{ date, dateInfo, items, isToday, isCurrentMonth }`                                                               |
-| `renderColorDot`, `renderLegend` | Color dots and their legend               | `(dot)`, `(dots)`                                                                                                  |
-| `renderTooltip`                  | The tooltip of a cut-off item             | `(item, info)`                                                                                                     |
+| Prop                             | Renders                                           | Arguments                                                                                                          |
+| -------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `renderItem`                     | Every item outside the all-day row                | `(item, isHovered, info)`                                                                                          |
+| `renderItemText`                 | The content of the default item                   | `(item, info)`                                                                                                     |
+| `renderHeaderItem`               | An item in the all-day row                        | `(item, { gridColumn, isFromPrevious, isFromNext, ...info })`                                                      |
+| `renderHeaderItemText`           | Its content                                       | `(item, info)`                                                                                                     |
+| `renderNavigation`               | The toolbar                                       | `{ title, currentDate, view, range, goToToday, goToPrevious, goToNext, canNavigate, views, onViewChange, labels }` |
+| `renderDayHeader`                | Column headers of the hour views                  | `{ date, dateInfo, weekdayLabel, dayNumber, isToday, view, colorDot, onWeekdayClick, onDayNumberClick }`           |
+| `renderDayNumber`                | Day numbers in `MONTH` and `WEEK`                 | `{ date, dateInfo, dayNumber, isToday, isCurrentMonth, colorDot }`                                                 |
+| `renderWeekday`                  | Weekday names above `MONTH` and `WEEK`            | `{ date, weekdayLabel }`                                                                                           |
+| `renderHourLabel`                | Hour labels                                       | `{ hour, label, view }`                                                                                            |
+| `renderMoreLink`                 | "+N more"                                         | `{ count, date, items }`                                                                                           |
+| `renderCellContent`              | Extra content in `MONTH` and `WEEK` cells         | `{ date, dateInfo, items, isToday, isCurrentMonth }`                                                               |
+| `renderSlotContent`              | Extra content in the hour cells of the hour views | `(cell)`, the same `CellInfo` as `onCellClick`                                                                     |
+| `renderColorDot`, `renderLegend` | Color dots and their legend                       | `(dot)`, `(dots)`                                                                                                  |
+| `renderTooltip`                  | The tooltip of a cut-off item                     | `(item, info)`                                                                                                     |
 
 The calendar still positions and sizes everything; what a render prop returns fills its
-place. `info` describes the piece being drawn: `start`, `end`, `view`, `timeLabel`
+place. Two parts have no render prop: the "+N more" list, which `onMoreClick` replaces
+with your own, and the current-time line, colored with `--rlc-now-color`.
+
+`info` describes the piece being drawn: `start`, `end`, `view`, `timeLabel`
 (`9:00 AM – 10:30 AM`), `startTimeLabel` (`9:00 AM`), `isAllDay`, `isMultiDay`,
 `continuesBefore`, `continuesAfter`, `isCompact` and `isHovered`. The time labels are
 empty for all-day items.
@@ -328,8 +355,19 @@ export function Schedule({
 }
 ```
 
+Inline callbacks get their types from `data`. To write one on its own, take its type
+from `CalendarProps`:
+
+```tsx
+import type { CalendarProps } from 'react-lightweight-calendar';
+
+const onCellClick: CalendarProps<Event>['onCellClick'] = (cell, event) => {
+  console.log(cell.start, cell.items); // items: Event[]
+};
+```
+
 Among the exported types: `CalendarProps<T>`, `CalendarView`, `CalendarItem`,
-`DateInfo`, `ItemRenderInfo`, `ColorDot`, `CalendarLabels`, `TimeFormat`,
+`DateInfo`, `CellInfo<T>`, `ItemRenderInfo`, `ColorDot`, `CalendarLabels`, `TimeFormat`,
 `CellDisplayMode`, `CalendarTheme` and the argument types of every render prop.
 
 ## Constants and helpers

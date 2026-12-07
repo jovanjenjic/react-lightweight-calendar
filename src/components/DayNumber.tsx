@@ -1,7 +1,7 @@
 import cn from 'classnames';
 import { format } from 'date-fns';
 import type { MouseEvent } from 'react';
-import { useCalendar } from '../context';
+import { createCellInfo, useCalendar } from '../context';
 import { createDateInfo, toDateKey } from '../core/date';
 import { ColorDot } from './ColorDot';
 
@@ -21,7 +21,11 @@ export function DayNumber({
 
   const onClick = (event: MouseEvent<HTMLElement>) => {
     event.stopPropagation();
-    props.onDayNumberClick?.(key, event);
+    props.onDayNumberClick?.(
+      key,
+      event,
+      createCellInfo(ctx, day, { currentMonth: ctx.currentDate.getMonth() }),
+    );
   };
 
   if (props.renderDayNumber) {

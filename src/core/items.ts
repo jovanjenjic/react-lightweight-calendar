@@ -129,6 +129,22 @@ export const isMultiDay = (n: NormalizedItem): boolean =>
 export const belongsToAllDayRow = (n: NormalizedItem): boolean =>
   n.isAllDay || n.end.getTime() - n.start.getTime() >= DAY;
 
+/**
+ * Items that overlap `start` to `end` (exclusive). An item without a duration counts
+ * when it falls inside.
+ */
+export const itemsInRange = <T extends CalendarItem>(
+  items: NormalizedItem<T>[],
+  start: Date,
+  end: Date,
+): NormalizedItem<T>[] =>
+  items.filter(
+    (n) =>
+      n.start < end &&
+      (n.end > start ||
+        (n.end.getTime() === n.start.getTime() && n.start >= start)),
+  );
+
 /** Items that touch `day`. */
 export const itemsOnDay = <T extends CalendarItem>(
   items: NormalizedItem<T>[],

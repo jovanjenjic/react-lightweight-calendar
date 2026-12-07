@@ -1,7 +1,7 @@
 import cn from 'classnames';
 import { format } from 'date-fns';
 import type { MouseEvent } from 'react';
-import { useCalendar } from '../context';
+import { createCellInfo, useCalendar } from '../context';
 import { createDateInfo, isDayView, toDateKey } from '../core/date';
 import { ColorDot } from './ColorDot';
 import { WeekdayLabel } from './WeekdayLabel';
@@ -21,22 +21,24 @@ export function DayHeader({
   const isToday = key === ctx.todayKey;
   const dot = ctx.colorDotsByDate.get(key);
 
+  // The whole day, with every item on it.
+  const dayInfo = (hour?: number) =>
+    createCellInfo(ctx, day, { hour, wholeDay: true });
+
   const onHeaderClick = (event: MouseEvent<HTMLElement>) =>
-    props.onCellHeaderClick?.(
-      createDateInfo(day, { hour: 0, today: ctx.now }),
-      event,
-    );
+    props.onCellHeaderClick?.(dayInfo(0), event);
   const onWeekdayClick = (event: MouseEvent<HTMLElement>) => {
     event.stopPropagation();
     // Day views pass `currentDate` back as given, like 1.x and 2.x did.
     props.onDayStringClick?.(
       isDayView(view) ? (props.currentDate ?? key) : key,
       event,
+      dayInfo(),
     );
   };
   const onDayNumberClick = (event: MouseEvent<HTMLElement>) => {
     event.stopPropagation();
-    props.onDayNumberClick?.(key, event);
+    props.onDayNumberClick?.(key, event, dayInfo());
   };
 
   return (

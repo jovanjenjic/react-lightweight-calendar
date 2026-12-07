@@ -1,5 +1,10 @@
 import { useState } from 'react';
-import Calendar, { type CalendarProps, type CalendarView } from './index';
+import Calendar, {
+  type CalendarProps,
+  type CalendarView,
+  type CellInfo,
+  type ItemRenderInfo,
+} from './index';
 
 // Wednesday, June 4 2025. Items are built in local time so the tests pass in any zone.
 const DATE = '2025-06-04';
@@ -296,6 +301,151 @@ describe('Calendar', () => {
     cy.get('@weekday').its('secondCall.args.0').should('equal', '2025-06-08');
   });
 
+  describe('callback arguments', () => {
+    it('gives onItemClick the piece that was clicked', () => {
+      const onItemClick = cy.stub().as('item');
+      cy.mount(<Harness onItemClick={onItemClick} />);
+      cy.get('.rlc-event:contains("Night shift")').first().click();
+      cy.get('@item').its('firstCall.args.0').should('equal', items[4]);
+      cy.get('@item')
+        .its('firstCall.args.2')
+        .then((info: ItemRenderInfo) => {
+          expect(info.view).to.equal('WEEK_TIME');
+          expect(info.start).to.deep.equal(new Date(2025, 5, 6, 22));
+          expect(info.end).to.deep.equal(new Date(2025, 5, 7, 2));
+          expect(info.continuesAfter).to.equal(true);
+          expect(info.timeLabel).to.not.equal('');
+        });
+    });
+
+    it('gives onCellClick the hour and the timed items in it', () => {
+      const onCellClick = cy.stub().as('cell');
+      cy.mount(<Harness onCellClick={onCellClick} />);
+      cy.get('.rlc-timegrid__col')
+        .eq(2)
+        .find('.rlc-slot')
+        .eq(10)
+        .click({ force: true });
+      cy.get('@cell')
+        .its('firstCall.args.0')
+        .then((info: CellInfo<Item>) => {
+          expect(info).to.include({
+            date: '2025-06-04',
+            hour: 10,
+            timeDate: '2025-06-04 10:00:00',
+          });
+          expect(info.start).to.deep.equal(new Date(2025, 5, 4, 10));
+          expect(info.end).to.deep.equal(new Date(2025, 5, 4, 11));
+          // The conference is in the all-day row, not in the hour.
+          expect(info.items).to.have.members([items[0], items[1]]);
+        });
+    });
+
+    it('gives onCellClick the whole day and its items in MONTH', () => {
+      const onCellClick = cy.stub().as('cell');
+      cy.mount(<Harness initialView="MONTH" onCellClick={onCellClick} />);
+      cy.get('.rlc-cell').eq(9).click({ force: true }); // June 4
+      cy.get('@cell')
+        .its('firstCall.args.0')
+        .then((info: CellInfo<Item>) => {
+          expect(info).to.include({
+            date: '2025-06-04',
+            isCurrentMonth: true,
+          });
+          expect(info.hour).to.equal(undefined);
+          expect(info.start).to.deep.equal(new Date(2025, 5, 4));
+          expect(info.end).to.deep.equal(new Date(2025, 5, 5));
+          expect(info.items).to.have.members([items[0], items[1], items[3]]);
+        });
+      cy.get('.rlc-cell').eq(10).click({ force: true }); // June 5
+      cy.get('@cell')
+        .its('secondCall.args.0.items')
+        .should('have.members', [items[2], items[3]]);
+    });
+
+    it('gives the items listed in an in-place cell', () => {
+      const onCellClick = cy.stub().as('cell');
+      cy.mount(
+        <Harness initialView="WEEK_IN_PLACE" onCellClick={onCellClick} />,
+      );
+      // 7 cells an hour: June 4 at 9:00, then at 10:00.
+      cy.get('.rlc-inplace__cell')
+        .eq(9 * 7 + 2)
+        .click({ force: true });
+      cy.get('.rlc-inplace__cell')
+        .eq(10 * 7 + 2)
+        .click({ force: true });
+      cy.get('@cell')
+        .its('firstCall.args.0.items')
+        .should('have.members', [items[0], items[1]]);
+      cy.get('@cell').its('secondCall.args.0.items').should('be.empty');
+    });
+
+    it('gives the whole day to day headers, day numbers and weekdays', () => {
+      const onCellHeaderClick = cy.stub().as('header');
+      const onDayNumberClick = cy.stub().as('number');
+      const onDayStringClick = cy.stub().as('weekday');
+      cy.mount(
+        <Harness
+          onCellHeaderClick={onCellHeaderClick}
+          onDayNumberClick={onDayNumberClick}
+          onDayStringClick={onDayStringClick}
+        />,
+      );
+      cy.get('.rlc-dayhead').eq(4).click('bottom', { force: true }); // June 6
+      cy.get('@header')
+        .its('firstCall.args.0')
+        .then((info: CellInfo<Item>) => {
+          expect(info).to.include({ date: '2025-06-06', hour: 0 });
+          expect(info.start).to.deep.equal(new Date(2025, 5, 6));
+          expect(info.end).to.deep.equal(new Date(2025, 5, 7));
+          expect(info.items).to.have.members([items[4]]);
+        });
+      cy.get('.rlc-dayhead .rlc-daynum').eq(0).click();
+      cy.get('@number').should('have.been.calledWith', '2025-06-02');
+      cy.get('@number')
+        .its('firstCall.args.2')
+        .then((info: CellInfo<Item>) => {
+          expect(info.date).to.equal('2025-06-02');
+          expect(info.items).to.have.members([items[3]]);
+        });
+      cy.get('.rlc-dayhead__weekday').eq(3).click();
+      cy.get('@weekday').should('have.been.calledWith', '2025-06-05');
+      cy.get('@weekday')
+        .its('firstCall.args.2.items')
+        .should('have.members', [items[2], items[3]]);
+    });
+
+    it('gives the day numbers and weekdays of MONTH their day', () => {
+      const onDayNumberClick = cy.stub().as('number');
+      const onDayStringClick = cy.stub().as('weekday');
+      cy.mount(
+        <Harness
+          initialView="MONTH"
+          onDayNumberClick={onDayNumberClick}
+          onDayStringClick={onDayStringClick}
+        />,
+      );
+      cy.get('.rlc-week__head .rlc-daynum').eq(0).click(); // May 26
+      cy.get('@number')
+        .its('firstCall.args.2')
+        .then((info: CellInfo<Item>) => {
+          expect(info).to.include({
+            date: '2025-05-26',
+            isCurrentMonth: false,
+          });
+          expect(info.items).to.have.length(0);
+        });
+      cy.get('.rlc-weekday__button').eq(1).click();
+      cy.get('@weekday')
+        .its('firstCall.args.2')
+        .then((info: CellInfo<Item>) => {
+          expect(info.date).to.equal('2025-06-03');
+          expect(info.items).to.have.members([items[3]]);
+        });
+    });
+  });
+
   it('keeps default labels for labels set to undefined', () => {
     const busy = Array.from({ length: 5 }, (_, i) => ({
       id: i,
@@ -387,6 +537,43 @@ describe('Calendar', () => {
       .should('have.length', 24)
       .eq(9)
       .should('have.text', '9h');
+  });
+
+  it('renders custom weekday names in MONTH', () => {
+    const onDayStringClick = cy.stub().as('weekday');
+    cy.mount(
+      <Harness
+        initialView="MONTH"
+        onDayStringClick={onDayStringClick}
+        renderWeekday={({ weekdayLabel }) => (
+          <span className="custom-weekday">{weekdayLabel}!</span>
+        )}
+      />,
+    );
+    cy.get('.custom-weekday')
+      .should('have.length', 7)
+      .first()
+      .should('have.text', 'Mon!');
+    cy.get('.custom-weekday').eq(2).click();
+    cy.get('@weekday').should('have.been.calledWith', '2025-06-04');
+  });
+
+  it('renders content in every hour cell with renderSlotContent', () => {
+    const slot = (cell: CellInfo<Item>) => (
+      <span className="custom-slot">{`${cell.hour}:${cell.items.length}`}</span>
+    );
+    cy.mount(<Harness renderSlotContent={slot} />);
+    cy.get('.rlc-slot .custom-slot').should('have.length', 7 * 24);
+    // June 4 at 9:00 holds both overlapping items.
+    cy.get('.rlc-timegrid__col')
+      .eq(2)
+      .find('.custom-slot')
+      .eq(9)
+      .should('have.text', '9:2');
+    cy.mount(<Harness initialView="DAY_REVERSE" renderSlotContent={slot} />);
+    cy.get('.rlc-dayrev__slot .custom-slot').should('have.length', 24);
+    cy.mount(<Harness initialView="WEEK_IN_PLACE" renderSlotContent={slot} />);
+    cy.get('.rlc-inplace__cell .custom-slot').should('have.length', 7 * 24);
   });
 
   it('collapses cells with cellDisplayMode', () => {
