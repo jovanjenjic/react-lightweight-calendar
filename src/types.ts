@@ -254,7 +254,7 @@ export interface CalendarProps<T extends CalendarItem = CalendarItem> {
   endHour?: number;
   /** Hour to scroll hour-based views to, or `'now'`. Default `'now'` for today, otherwise 8. */
   scrollToHour?: number | 'now';
-  /** Items per day before "+N more" in MONTH, or `'auto'` to fit the cell height. Default 3. */
+  /** Rows of items per week in MONTH, including "+N more", or `'auto'` to fit the cell height. Default 3. */
   dayMaxItems?: number | 'auto';
 
   colorDots?: ColorDot[];

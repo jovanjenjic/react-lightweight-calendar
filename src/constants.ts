@@ -59,7 +59,7 @@ export const DEFAULT_FORMATS = {
 
 export const DEFAULT_VIEW: CalendarView = 'MONTH';
 export const DEFAULT_WEEK_STARTS_ON: WeekDay = 1;
-/** Items per MONTH cell before "+N more". */
+/** Rows of items per week in MONTH, including the "+N more" row. */
 export const DEFAULT_DAY_MAX_ITEMS = 3;
 /** Hour the timelines scroll to when today is not visible. */
 export const DEFAULT_SCROLL_HOUR = 8;

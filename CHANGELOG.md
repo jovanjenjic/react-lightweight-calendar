@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.0.2
+
+### Documentation
+
+- The README covers the whole 3.0 API: views, data, every prop, callback and render
+  prop, theming, localization, TypeScript, the exported constants and helpers, Next.js
+  and upgrading from 2.x. No code changes.
+
 ## 3.0.1
 
 ### Fixed

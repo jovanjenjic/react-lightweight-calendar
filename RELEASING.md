@@ -25,7 +25,7 @@ Shortcuts: `npm run release:patch`, `npm run release:minor`, `npm run release:ma
    `origin/master`, logged in to npm as a package owner. The next version is
    bumped from whichever is higher, `package.json` or the latest version on npm,
    and must not exist yet on npm or as a git tag.
-2. **Checks**: `npm ci`, typecheck, lint, Cypress component tests, build,
+2. **Checks**: `npm ci`, typecheck, lint, unit tests (Vitest), Cypress component tests, build,
    `npm audit` of runtime dependencies, and a check that every entry point in
    `package.json` is in the package.
 3. **Publish**: bumps `package.json` and `package-lock.json`, asks for
