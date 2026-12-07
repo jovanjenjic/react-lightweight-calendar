@@ -76,8 +76,10 @@ export default function App() {
   or a single field such as `"start"` for a moment.
 - `setCurrentDate` shows the navigation (today, previous, next) and `onViewChange` the
   view switcher. Leave them out for a calendar without a toolbar.
-- With a height, the calendar fills it and its timelines scroll; without one, it takes
-  the height of its content.
+- Give the parent a `height`, or the calendar one through `style` (`max-height` alone
+  is not enough). The calendar fills it and scrolls what does not fit; `MONTH` with
+  `dayMaxItems="auto"` shrinks its weeks instead. Without a height, it takes the height
+  of its content.
 
 More in the [examples](https://calendar-react.com/examples), each with its source.
 

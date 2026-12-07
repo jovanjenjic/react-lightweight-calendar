@@ -1,8 +1,8 @@
 import { useState, type RefObject } from 'react';
 import { useIsomorphicLayoutEffect } from './useIsomorphicLayoutEffect';
 
-/** Space kept under the last row of a week, in px. */
-const WEEK_BOTTOM_SPACE = 4;
+/** Under the last row of a week: its 6px bottom padding and 1px border. */
+const WEEK_BOTTOM_SPACE = 7;
 
 /**
  * For `dayMaxItems="auto"`: how many item rows fit in one week of `container`,
@@ -19,13 +19,13 @@ export function useAutoRows(
     const element = container.current;
     if (!enabled || !element || typeof ResizeObserver === 'undefined') return;
     const measure = () => {
-      const lane = measureLaneHeight(element);
+      const row = measureRowHeight(element);
       const head =
         element.querySelector<HTMLElement>('.rlc-week__head')?.offsetHeight ??
         28;
       const weekHeight = element.clientHeight / weekCount;
       setRows(
-        Math.max(1, Math.floor((weekHeight - head - WEEK_BOTTOM_SPACE) / lane)),
+        Math.max(1, Math.floor((weekHeight - head - WEEK_BOTTOM_SPACE) / row)),
       );
     };
     measure();
@@ -38,16 +38,16 @@ export function useAutoRows(
 }
 
 /**
- * Height of one item row in `element`, in px. `--_lane-height` is a calc() of other
- * variables, which getComputedStyle returns unresolved, so let the browser lay out
- * an invisible element of that height instead.
+ * Height of one item row and the gap above it in `element`, in px. The variables are
+ * calc()s, which getComputedStyle returns unresolved, so let the browser lay out an
+ * invisible element of that height instead.
  */
-function measureLaneHeight(element: HTMLElement): number {
+function measureRowHeight(element: HTMLElement): number {
   const probe = document.createElement('div');
   probe.style.cssText =
-    'position:absolute;visibility:hidden;height:var(--_lane-height)';
+    'position:absolute;visibility:hidden;height:calc(var(--_lane-height) + var(--_item-gap))';
   element.appendChild(probe);
   const height = probe.offsetHeight;
   probe.remove();
-  return height || 24;
+  return height || 26;
 }

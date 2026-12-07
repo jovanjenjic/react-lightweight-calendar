@@ -35,13 +35,16 @@ const items: Item[] = [
 ];
 
 function Harness(
-  props: Partial<CalendarProps<Item>> & { initialView?: CalendarView },
+  props: Partial<CalendarProps<Item>> & {
+    initialView?: CalendarView;
+    height?: number;
+  },
 ) {
-  const { initialView = 'WEEK_TIME', ...rest } = props;
+  const { initialView = 'WEEK_TIME', height = 700, ...rest } = props;
   const [date, setDate] = useState<string | Date>(DATE);
   const [view, setView] = useState<CalendarView>(initialView);
   return (
-    <div style={{ height: 700 }}>
+    <div style={{ height }}>
       <Calendar<Item>
         data={items}
         activeTimeDateField="start-end"
@@ -242,6 +245,54 @@ describe('Calendar', () => {
     visibleOnBusyWeek().then((regular) => {
       visibleOnBusyWeek('12px').should('be.greaterThan', regular);
     });
+  });
+
+  it('keeps every week of MONTH equally tall and never cuts one off', () => {
+    // June 30 is in the last week, which used to be cut off.
+    const busy = Array.from({ length: 6 }, (_, i) => ({
+      id: `busy-${i}`,
+      title: `Busy ${i + 1}`,
+      start: at(30, 8 + i),
+      end: at(30, 9 + i),
+    }));
+    for (const dayMaxItems of [3, 'auto'] as const) {
+      cy.mount(
+        <Harness
+          initialView="MONTH"
+          height={420}
+          data={[...items, ...busy]}
+          dayMaxItems={dayMaxItems}
+        />,
+      );
+      // Weeks that do not fit scroll instead.
+      cy.get('.rlc-daygrid').scrollTo('bottom', { ensureScrollable: false });
+      cy.get('.rlc-week').then((weeks) => {
+        const box = (element: Element) => element.getBoundingClientRect();
+        const contents = [...weeks].map((week) =>
+          week.querySelector('.rlc-week__content')!,
+        );
+        const heights = contents.map((content) => box(content).height);
+        expect(new Set(heights).size, 'week heights').to.equal(1);
+        contents.forEach((content, i) => {
+          expect(box(content).bottom).to.be.at.most(box(weeks[i]).bottom);
+        });
+        const grid = box(weeks[0].closest('.rlc-daygrid')!);
+        expect(box(weeks[weeks.length - 1]).bottom).to.be.at.most(grid.bottom);
+      });
+    }
+  });
+
+  it('shrinks the weeks to the height with dayMaxItems="auto" instead of scrolling', () => {
+    const expectScroll = (dayMaxItems: number | 'auto', scrolls: boolean) => {
+      cy.mount(
+        <Harness initialView="MONTH" height={520} dayMaxItems={dayMaxItems} />,
+      );
+      cy.get('.rlc-daygrid').should(([grid]) => {
+        expect(grid.scrollHeight > grid.clientHeight).to.equal(scrolls);
+      });
+    };
+    expectScroll(3, true);
+    expectScroll('auto', false);
   });
 
   it('calls onMoreClick instead of opening the list when given', () => {

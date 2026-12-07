@@ -514,20 +514,28 @@
 /* -------------------------------------------------------------------------- */
 
 .rlc-daygrid {
+  --_week-height: var(--rlc-month-row-height, 7.5em);
+
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
   min-height: 0;
-  overflow: hidden;
+  /* Weeks that do not fit scroll under the weekday names instead of being cut. */
+  overflow-x: hidden;
+  overflow-y: auto;
   border: 1px solid var(--_border);
   border-radius: var(--_radius);
 }
 
 .rlc-daygrid__weekdays {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: grid;
   flex: none;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   border-bottom: 1px solid var(--_border);
+  background: var(--_bg);
 }
 
 .rlc-weekday {
@@ -556,19 +564,15 @@
   min-height: 0;
 }
 
+/* No min-height here: a week is never shorter than its content. */
 .rlc-week {
   position: relative;
   flex: 1 1 0;
-  min-height: var(--rlc-month-row-height, 7.5em);
   border-bottom: 1px solid var(--_border);
 }
 
 .rlc-week:last-child {
   border-bottom: 0;
-}
-
-.rlc-daygrid--week .rlc-week {
-  min-height: 14em;
 }
 
 .rlc-week__cells {
@@ -607,9 +611,24 @@
   position: relative;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-content: start;
+  min-height: var(--_week-height);
   row-gap: var(--_item-gap);
   padding-bottom: 6px;
   pointer-events: none;
+}
+
+.rlc-daygrid--week .rlc-week__content {
+  min-height: 14em;
+}
+
+/* dayMaxItems="auto": weeks shrink with the calendar and show fewer items. */
+.rlc-daygrid--auto .rlc-week {
+  flex-basis: var(--_week-height);
+}
+
+.rlc-daygrid--auto .rlc-week__content {
+  min-height: 0;
 }
 
 .rlc-week__content > .rlc-event,
@@ -1129,8 +1148,8 @@
     --_gutter: var(--rlc-gutter-width, 34px);
   }
 
-  .rlc-week {
-    min-height: var(--rlc-month-row-height, 5.5em);
+  .rlc-daygrid {
+    --_week-height: var(--rlc-month-row-height, 5.5em);
   }
 
   .rlc-event {
