@@ -14,6 +14,8 @@
 //   --rlc-today-bg       background of today's date (default: --rlc-primary)
 //   --rlc-today-text     text of today's date
 //   --rlc-now-color      current-time line
+//   --rlc-tooltip-bg     background of the tooltip with the full text of cut-off items
+//   --rlc-tooltip-text   its text
 //   --rlc-radius         corner radius of the grid
 //   --rlc-font-family    default: inherited from the page
 //   --rlc-font-size      base size, everything scales with it (default 14px)
@@ -36,6 +38,8 @@
   --_today-bg: var(--rlc-today-bg, var(--_primary));
   --_today-text: var(--rlc-today-text, #ffffff);
   --_now: var(--rlc-now-color, #ea4335);
+  --_tooltip-bg: var(--rlc-tooltip-bg, #3c4043);
+  --_tooltip-text: var(--rlc-tooltip-text, #ffffff);
   color-scheme: light;
 }
 
@@ -51,6 +55,8 @@
   --_today-bg: var(--rlc-today-bg, var(--_primary));
   --_today-text: var(--rlc-today-text, #062e6f);
   --_now: var(--rlc-now-color, #f28b82);
+  --_tooltip-bg: var(--rlc-tooltip-bg, #e3e3e3);
+  --_tooltip-text: var(--rlc-tooltip-text, #1f1f1f);
   color-scheme: dark;
 }
 
@@ -996,6 +1002,47 @@
   display: flex;
   flex-direction: column;
   gap: var(--_item-gap);
+}
+
+/* Tooltip with the full text of an item whose text is cut off */
+.rlc-tooltip {
+  position: absolute;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-width: min(320px, 100%);
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--_tooltip-bg);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.24);
+  color: var(--_tooltip-text);
+  font-size: 0.75em;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  pointer-events: none;
+  animation: rlc-tooltip-in 120ms ease-out;
+}
+
+.rlc-tooltip__title {
+  font-weight: 500;
+}
+
+.rlc-tooltip__time {
+  opacity: 0.85;
+}
+
+@keyframes rlc-tooltip-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rlc-tooltip {
+    animation: none;
+  }
 }
 
 .rlc-popover__list > .rlc-event {

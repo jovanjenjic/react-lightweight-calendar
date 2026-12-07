@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Legend } from './components/Legend';
 import { MorePopover } from './components/MorePopover';
 import { Toolbar } from './components/Toolbar';
+import { Tooltip } from './components/Tooltip';
 import { CalendarContext } from './context';
 import type { ViewRange } from './core/date';
 import type { NormalizedItem } from './core/items';
@@ -36,7 +37,7 @@ const VIEW_COMPONENTS: Record<CalendarView, ViewComponent> = {
 export default function Calendar<T extends CalendarItem = CalendarItem>(
   props: CalendarProps<T>,
 ) {
-  const { value, range, items, title, more, closeMore } =
+  const { value, range, items, title, more, closeMore, tooltip, hideTooltip } =
     useCalendarValue(props);
   const View = VIEW_COMPONENTS[value.view];
   const showToolbar = !!(
@@ -71,6 +72,7 @@ export default function Calendar<T extends CalendarItem = CalendarItem>(
             onClose={closeMore}
           />
         )}
+        {tooltip && <Tooltip {...tooltip} onClose={hideTooltip} />}
       </div>
     </CalendarContext.Provider>
   );

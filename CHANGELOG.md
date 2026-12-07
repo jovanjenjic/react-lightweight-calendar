@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- A tooltip with the full title and time of items whose text is cut off: by an
+  ellipsis, by a short timeline item, or by a narrow layout that hides the time. It
+  shows after the pointer rests on the item, or on keyboard focus, and is styled with
+  the theme (`--rlc-tooltip-bg`, `--rlc-tooltip-text`, `.rlc-tooltip`).
+- `renderTooltip(item, info)` sets its content; `disableTooltip` turns it off.
+
+### Changed
+
+- Items no longer have a `title` attribute, so the browser's own tooltip does not show
+  next to the new one. Tests that found items by `[title^="..."]` can match their text
+  instead.
+
 ## 3.0.2
 
 ### Documentation

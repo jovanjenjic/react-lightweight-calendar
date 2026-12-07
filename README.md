@@ -22,6 +22,7 @@ timelines, a horizontal day timeline and hour-by-hour views.
 - **Themeable** with CSS variables, plus light, dark and automatic themes.
 - **Responsive**: adapts to the width it gets, not the window, down to phones.
 - **No side effects on your page**: no global CSS, no outer margin or padding.
+- **Tooltips** with the full text of items that are cut off.
 - **Accessible**: items and controls work with the keyboard and have labels.
 - **TypeScript**, React 18 and 19, ESM and CommonJS, `date-fns` as the only date library.
 
@@ -137,6 +138,7 @@ Dates can be ISO 8601 strings, `Date` objects or timestamps.
 | `showColorDotsLegend`  | `boolean`                                        | `true`                                                       | Lists the dot colors under the calendar.                                                        |
 | `cellDisplayMode`      | `CellDisplayMode`                                | all expanded                                                 | Cells that show only their last item, per view. See below.                                      |
 | `disableHoverEffect`   | `boolean`                                        | `false`                                                      | Turns off the hover highlight of items.                                                         |
+| `disableTooltip`       | `boolean`                                        | `false`                                                      | Turns off the tooltip with the full text of cut-off items. See [Tooltips](#tooltips).           |
 | `theme`                | `'light' \| 'dark' \| 'auto'`                    | `'light'`                                                    | `'auto'` follows the system setting.                                                            |
 | `className`, `style`   |                                                  |                                                              | On the root element, for example for [CSS variables](#theming).                                 |
 
@@ -177,6 +179,7 @@ string.
 | `renderMoreLink`                 | "+N more"                                 | `{ count, date, items }`                                                                                           |
 | `renderCellContent`              | Extra content in `MONTH` and `WEEK` cells | `{ date, dateInfo, items, isToday, isCurrentMonth }`                                                               |
 | `renderColorDot`, `renderLegend` | Color dots and their legend               | `(dot)`, `(dots)`                                                                                                  |
+| `renderTooltip`                  | The tooltip of a cut-off item             | `(item, info)`                                                                                                     |
 
 The calendar still positions and sizes everything; what a render prop returns fills its
 place. `info` describes the piece being drawn: `start`, `end`, `view`, `timeLabel`
@@ -197,32 +200,56 @@ empty for all-day items.
 />
 ```
 
+### Tooltips
+
+Items whose text does not fit, cut off with an ellipsis, wrapping out of a short item,
+or with the time hidden on a narrow screen, show a tooltip with the full title and
+time. It appears when the pointer rests on the item or the item gets keyboard focus.
+Items whose text fits show none, and touch, which has no hover, never does.
+
+`renderTooltip` sets the content, for example for items whose text is not in `title`,
+and `disableTooltip` turns the tooltip off. The tooltip is visual only: the item's
+accessible name already holds the full text.
+
+```jsx
+<Calendar
+  renderTooltip={(event, info) => (
+    <>
+      <strong>{event.name}</strong>
+      <div>{info.timeLabel}</div>
+      <div>{event.location}</div>
+    </>
+  )}
+/>
+```
+
 ## Theming
 
 `theme` picks the light or dark palette, or follows the system with `'auto'`. CSS
 variables change the rest. Set them with `style` or `className`, or on any element
 around the calendar:
 
-| Variable                             | Default        | Used for                              |
-| ------------------------------------ | -------------- | ------------------------------------- |
-| `--rlc-primary`                      | `#1a73e8`      | Accent: today, active view, focus     |
-| `--rlc-bg`                           | `#ffffff`      | Background                            |
-| `--rlc-surface`                      | `#f1f3f4`      | Hovered controls                      |
-| `--rlc-border`                       | `#dadce0`      | Grid lines                            |
-| `--rlc-text`                         | `#1f1f1f`      | Text                                  |
-| `--rlc-text-muted`                   | `#5f6368`      | Weekdays, hours, other months         |
-| `--rlc-event-bg`                     | `#039be5`      | Items without `bgColor`               |
-| `--rlc-event-text`                   | `#ffffff`      | Their text                            |
-| `--rlc-today-bg`, `--rlc-today-text` | primary, white | Today's date                          |
-| `--rlc-now-color`                    | `#ea4335`      | Current-time line                     |
-| `--rlc-radius`                       | `8px`          | Corner radius                         |
-| `--rlc-font-family`                  | inherited      | Font                                  |
-| `--rlc-font-size`                    | `14px`         | Base size; everything scales with it  |
-| `--rlc-hour-height`                  | `48px`         | An hour in the timelines              |
-| `--rlc-gutter-width`                 | `56px`         | The hour column                       |
-| `--rlc-item-height`                  | `22px`         | Items in month, week and all-day rows |
-| `--rlc-month-row-height`             | `7.5em`        | Minimum height of a week in `MONTH`   |
-| `--rlc-hour-width`                   | `88px`         | An hour in `DAY_REVERSE`              |
+| Variable                                 | Default          | Used for                              |
+| ---------------------------------------- | ---------------- | ------------------------------------- |
+| `--rlc-primary`                          | `#1a73e8`        | Accent: today, active view, focus     |
+| `--rlc-bg`                               | `#ffffff`        | Background                            |
+| `--rlc-surface`                          | `#f1f3f4`        | Hovered controls                      |
+| `--rlc-border`                           | `#dadce0`        | Grid lines                            |
+| `--rlc-text`                             | `#1f1f1f`        | Text                                  |
+| `--rlc-text-muted`                       | `#5f6368`        | Weekdays, hours, other months         |
+| `--rlc-event-bg`                         | `#039be5`        | Items without `bgColor`               |
+| `--rlc-event-text`                       | `#ffffff`        | Their text                            |
+| `--rlc-today-bg`, `--rlc-today-text`     | primary, white   | Today's date                          |
+| `--rlc-now-color`                        | `#ea4335`        | Current-time line                     |
+| `--rlc-tooltip-bg`, `--rlc-tooltip-text` | `#3c4043`, white | [Tooltips](#tooltips)                 |
+| `--rlc-radius`                           | `8px`            | Corner radius                         |
+| `--rlc-font-family`                      | inherited        | Font                                  |
+| `--rlc-font-size`                        | `14px`           | Base size; everything scales with it  |
+| `--rlc-hour-height`                      | `48px`           | An hour in the timelines              |
+| `--rlc-gutter-width`                     | `56px`           | The hour column                       |
+| `--rlc-item-height`                      | `22px`           | Items in month, week and all-day rows |
+| `--rlc-month-row-height`                 | `7.5em`          | Minimum height of a week in `MONTH`   |
+| `--rlc-hour-width`                       | `88px`           | An hour in `DAY_REVERSE`              |
 
 The dark theme has its own defaults; variables you set win in both.
 

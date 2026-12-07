@@ -91,17 +91,21 @@ describe('Calendar', () => {
 
   it('places overlapping items side by side and long items in the all-day row', () => {
     cy.mount(<Harness />);
-    cy.get('.rlc-timegrid__events [title^="Overlap A"]').then(($a) => {
-      cy.get('.rlc-timegrid__events [title^="Overlap B"]').then(($b) => {
-        const a = $a[0].getBoundingClientRect();
-        const b = $b[0].getBoundingClientRect();
-        expect(b.left).to.be.greaterThan(a.left + 5);
-        expect(b.top).to.be.greaterThan(a.top);
-      });
-    });
+    cy.get('.rlc-timegrid__events .rlc-event:contains("Overlap A")').then(
+      ($a) => {
+        cy.get('.rlc-timegrid__events .rlc-event:contains("Overlap B")').then(
+          ($b) => {
+            const a = $a[0].getBoundingClientRect();
+            const b = $b[0].getBoundingClientRect();
+            expect(b.left).to.be.greaterThan(a.left + 5);
+            expect(b.top).to.be.greaterThan(a.top);
+          },
+        );
+      },
+    );
     cy.get('.rlc-timegrid__allday').contains('Conference');
     // The night shift crosses midnight: one piece on each day.
-    cy.get('.rlc-timegrid__events [title^="Night shift"]').should(
+    cy.get('.rlc-timegrid__events .rlc-event:contains("Night shift")').should(
       'have.length',
       2,
     );
@@ -138,7 +142,7 @@ describe('Calendar', () => {
         onDayNumberClick={onDayNumberClick}
       />,
     );
-    cy.get('[title^="Solo"]').click();
+    cy.get('.rlc-event:contains("Solo")').click();
     cy.get('@item')
       .should('have.been.calledOnce')
       .its('firstCall.args.0')
@@ -178,7 +182,7 @@ describe('Calendar', () => {
   it('activates items with the keyboard', () => {
     const onItemClick = cy.stub().as('item');
     cy.mount(<Harness onItemClick={onItemClick} />);
-    cy.get('[title^="Solo"]').focus().type('{enter}');
+    cy.get('.rlc-event:contains("Solo")').focus().type('{enter}');
     cy.get('@item').should('have.been.calledOnce');
   });
 
@@ -453,6 +457,93 @@ describe('Calendar', () => {
       });
       cy.get('.rlc-label-narrow').first().should('be.visible');
     }
+  });
+
+  describe('tooltip', () => {
+    const LONG = 'Quarterly planning with the whole product and design team';
+    const withLong: Item[] = [
+      ...items,
+      { id: 'long', title: LONG, start: at(10, 9), end: at(10, 10) },
+    ];
+    // React builds onPointerEnter / onPointerLeave from pointerover / pointerout.
+    const pointer = { eventConstructor: 'PointerEvent', pointerType: 'mouse' };
+    const enter = (text: string) =>
+      cy.contains('.rlc-event', text).trigger('pointerover', pointer);
+
+    beforeEach(() => cy.viewport(1200, 800));
+
+    it('shows the full title and time of items whose text is cut off', () => {
+      cy.mount(<Harness initialView="MONTH" data={withLong} />);
+      enter('Quarterly');
+      cy.get('.rlc-tooltip')
+        .should('be.visible')
+        .and('have.attr', 'aria-hidden', 'true');
+      cy.get('.rlc-tooltip__title').should('have.text', LONG);
+      cy.get('.rlc-tooltip__time').should('have.text', '9:00 AM – 10:00 AM');
+      cy.get('.rlc-tooltip').then(($tooltip) => {
+        const root = $tooltip.closest('.rlc')[0].getBoundingClientRect();
+        const box = $tooltip[0].getBoundingClientRect();
+        expect(box.left).to.be.at.least(root.left);
+        expect(box.right).to.be.at.most(root.right + 1);
+      });
+
+      cy.contains('.rlc-event', 'Quarterly').trigger('pointerout', pointer);
+      cy.get('.rlc-tooltip').should('not.exist');
+    });
+
+    it('shows nothing for items whose text fits', () => {
+      cy.mount(<Harness initialView="MONTH" data={withLong} />);
+      enter('Conference');
+      cy.wait(600);
+      cy.get('.rlc-tooltip').should('not.exist');
+    });
+
+    it('hides on Escape and on click', () => {
+      cy.mount(<Harness initialView="MONTH" data={withLong} />);
+      enter('Quarterly');
+      cy.get('.rlc-tooltip').should('exist');
+      cy.get('body').trigger('keydown', { key: 'Escape' });
+      cy.get('.rlc-tooltip').should('not.exist');
+
+      enter('Quarterly');
+      cy.get('.rlc-tooltip').should('exist');
+      cy.contains('.rlc-event', 'Quarterly').trigger('pointerdown', pointer);
+      cy.get('.rlc-tooltip').should('not.exist');
+    });
+
+    it('ignores touch, which has no hover', () => {
+      cy.mount(<Harness initialView="MONTH" data={withLong} />);
+      cy.contains('.rlc-event', 'Quarterly').trigger('pointerover', {
+        ...pointer,
+        pointerType: 'touch',
+      });
+      cy.wait(600);
+      cy.get('.rlc-tooltip').should('not.exist');
+    });
+
+    it('renders custom content with renderTooltip', () => {
+      cy.mount(
+        <Harness
+          initialView="MONTH"
+          data={withLong}
+          renderTooltip={(item, info) => (
+            <span id="custom-tooltip">
+              {item.id} {info.startTimeLabel}
+            </span>
+          )}
+        />,
+      );
+      enter('Quarterly');
+      cy.get('#custom-tooltip').should('have.text', 'long 9:00 AM');
+    });
+
+    it('is turned off by disableTooltip', () => {
+      cy.mount(<Harness initialView="MONTH" data={withLong} disableTooltip />);
+      enter('Quarterly');
+      cy.wait(600);
+      cy.get('.rlc-tooltip').should('not.exist');
+      cy.get('.rlc-event[title]').should('not.exist');
+    });
   });
 });
 
