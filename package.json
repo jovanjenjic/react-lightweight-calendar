@@ -36,13 +36,25 @@
     "google-calendar",
     "google calendar",
     "event calendar",
-    "timeline calendar"
+    "timeline calendar",
+    "react",
+    "react-component",
+    "scheduler",
+    "react-scheduler",
+    "booking-calendar",
+    "week-view",
+    "typescript",
+    "nextjs"
   ],
   "author": "Jovan Jenjic",
   "license": "MIT",
+  "homepage": "https://calendar-react.com",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/jovanjenjic/react-lightweight-calendar"
+  },
+  "bugs": {
+    "url": "https://github.com/jovanjenjic/react-lightweight-calendar/issues"
   },
   "scripts": {
     "start": "vite --port 3000",
