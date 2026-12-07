@@ -1,10 +1,10 @@
-import cn from 'classnames';
 import { useMemo, type CSSProperties, type MouseEvent } from 'react';
 import { DayHeader } from '../components/DayHeader';
 import { EventItem } from '../components/EventItem';
 import { HourLabel } from '../components/HourLabel';
 import { COMPACT_ITEM_MINUTES } from '../constants';
 import { createCellInfo, createHourInfo, useCalendar } from '../context';
+import { cn } from '../core/cn';
 import { toDateKey, type ViewRange } from '../core/date';
 import { belongsToAllDayRow, type NormalizedItem } from '../core/items';
 import { layoutDayRow, layoutTimeGrid } from '../core/layout';

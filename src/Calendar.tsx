@@ -1,10 +1,10 @@
-import cn from 'classnames';
 import type { ReactNode } from 'react';
 import { Legend } from './components/Legend';
 import { MorePopover } from './components/MorePopover';
 import { Toolbar } from './components/Toolbar';
 import { Tooltip } from './components/Tooltip';
 import { CalendarContext } from './context';
+import { cn } from './core/cn';
 import type { ViewRange } from './core/date';
 import type { NormalizedItem } from './core/items';
 import { useCalendarValue } from './hooks/useCalendarValue';

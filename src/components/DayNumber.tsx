@@ -1,7 +1,7 @@
-import cn from 'classnames';
 import { format } from 'date-fns';
 import type { MouseEvent } from 'react';
 import { createCellInfo, useCalendar } from '../context';
+import { cn } from '../core/cn';
 import { createDateInfo, toDateKey } from '../core/date';
 import { ColorDot } from './ColorDot';
 

@@ -25,6 +25,7 @@
 - Items no longer have a `title` attribute, so the browser's own tooltip does not show
   next to the new one. Tests that found items by `[title^="..."]` can match their text
   instead.
+- `classnames` is no longer a dependency: `date-fns` is the only one.
 
 ### Fixed
 

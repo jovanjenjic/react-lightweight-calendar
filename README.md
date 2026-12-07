@@ -3,11 +3,13 @@
 [![npm version](https://img.shields.io/npm/v/react-lightweight-calendar.svg)](https://www.npmjs.com/package/react-lightweight-calendar)
 [![npm downloads](https://img.shields.io/npm/dm/react-lightweight-calendar.svg)](https://www.npmjs.com/package/react-lightweight-calendar)
 [![types](https://img.shields.io/npm/types/react-lightweight-calendar.svg)](https://www.npmjs.com/package/react-lightweight-calendar)
+[![bundle size](https://img.shields.io/bundlephobia/minzip/react-lightweight-calendar)](https://bundlephobia.com/package/react-lightweight-calendar)
 [![license](https://img.shields.io/npm/l/react-lightweight-calendar.svg)](./LICENSE)
 
-A lightweight, customizable calendar for React. Give it an array of objects with dates
-and it lays them out the way Google Calendar does: a month grid, week and day
-timelines, a horizontal day timeline and hour-by-hour views.
+A lightweight, customizable event calendar and scheduler for React. Give it an array of
+objects with dates and it lays them out the way Google Calendar does: a month grid, week
+and day timelines, a horizontal day timeline and hour-by-hour views. Use it for events,
+bookings, shifts or any other dated items.
 
 **[Documentation](https://calendar-react.com)** ·
 **[Examples & playground](https://calendar-react.com/examples)** ·
@@ -24,7 +26,7 @@ timelines, a horizontal day timeline and hour-by-hour views.
 - **No side effects on your page**: no global CSS, no outer margin or padding.
 - **Tooltips** with the full text of items that are cut off.
 - **Accessible**: items and controls work with the keyboard and have labels.
-- **TypeScript**, React 18 and 19, ESM and CommonJS, `date-fns` as the only date library.
+- **TypeScript**, React 18 and 19, ESM and CommonJS, `date-fns` as its only dependency.
 
 ## Install
 
@@ -462,7 +464,7 @@ npm run storybook
 ```
 
 Releases are published with `npm run release -- <patch|minor|major>`; see
-[RELEASING.md](./RELEASING.md).
+[RELEASING.md](./RELEASING.md). To contribute, see [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 ## License
 

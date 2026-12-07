@@ -1,7 +1,7 @@
 import { defineConfig } from 'tsup';
 
 // One bundled file per format: dist/index.mjs (import) and dist/index.cjs (require),
-// with type definitions for both. React, date-fns and classnames stay external.
+// with type definitions for both. React and date-fns stay external.
 //
 // The source imports the SCSS stylesheet; the package ships it compiled to
 // dist/styles.css (`npm run build:css`), so the bundles import that file instead.

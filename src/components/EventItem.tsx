@@ -1,4 +1,3 @@
-import cn from 'classnames';
 import type {
   CSSProperties,
   FocusEvent,
@@ -7,6 +6,7 @@ import type {
   ReactNode,
 } from 'react';
 import { createItemInfo, useCalendar, type ItemPiece } from '../context';
+import { cn } from '../core/cn';
 import { readableTextColor } from '../core/color';
 import type { NormalizedItem } from '../core/items';
 import type { ItemRenderInfo } from '../types';

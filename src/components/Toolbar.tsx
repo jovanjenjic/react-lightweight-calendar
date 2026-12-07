@@ -1,6 +1,6 @@
-import cn from 'classnames';
 import { CALENDAR_VIEWS } from '../constants';
 import { useCalendar } from '../context';
+import { cn } from '../core/cn';
 import type { ViewRange } from '../core/date';
 import type { NavigationRenderProps } from '../types';
 

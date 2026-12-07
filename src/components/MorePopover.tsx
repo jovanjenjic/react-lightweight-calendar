@@ -1,7 +1,7 @@
-import cn from 'classnames';
 import { format } from 'date-fns';
 import { useEffect, useRef, useState } from 'react';
 import { useCalendar } from '../context';
+import { cn } from '../core/cn';
 import { toDateKey } from '../core/date';
 import { isMultiDay, type NormalizedItem } from '../core/items';
 import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect';
