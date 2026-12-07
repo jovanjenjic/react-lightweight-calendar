@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { cn } from './cn';
 import { formatItemTime } from './format';
 import {
   createDateInfo,
@@ -30,6 +31,13 @@ const local = (y: number, m: number, d: number, h = 0, min = 0) =>
 const iso = (y: number, m: number, d: number, h = 0, min = 0) =>
   local(y, m, d, h, min).toISOString();
 const keys = (dates: Date[]) => dates.map(toDateKey);
+
+describe('cn', () => {
+  it('joins the class names that are set', () => {
+    expect(cn('a', false, undefined, null, '', 'b')).toBe('a b');
+    expect(cn()).toBe('');
+  });
+});
 
 describe('toDate', () => {
   it('reads date-only strings as local midnight, not UTC', () => {

@@ -1,9 +1,9 @@
-import cn from 'classnames';
 import { Fragment, useMemo, type CSSProperties } from 'react';
 import { DayHeader } from '../components/DayHeader';
 import { EventItem } from '../components/EventItem';
 import { HourLabel } from '../components/HourLabel';
 import { createHourInfo, useCalendar } from '../context';
+import { cn } from '../core/cn';
 import { toDateKey, toDateTimeKey, type ViewRange } from '../core/date';
 import type { NormalizedItem } from '../core/items';
 import { groupByStartHour } from '../core/layout';

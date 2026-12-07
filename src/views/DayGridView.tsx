@@ -1,4 +1,3 @@
-import cn from 'classnames';
 import { addDays, format, startOfWeek } from 'date-fns';
 import { useMemo, useRef, type MouseEvent } from 'react';
 import { DayNumber } from '../components/DayNumber';
@@ -6,6 +5,7 @@ import { EventItem } from '../components/EventItem';
 import { WeekdayLabel } from '../components/WeekdayLabel';
 import { DEFAULT_DAY_MAX_ITEMS } from '../constants';
 import { createCellInfo, useCalendar } from '../context';
+import { cn } from '../core/cn';
 import { createDateInfo, toDateKey, type ViewRange } from '../core/date';
 import type { NormalizedItem } from '../core/items';
 import { layoutDayRow } from '../core/layout';
