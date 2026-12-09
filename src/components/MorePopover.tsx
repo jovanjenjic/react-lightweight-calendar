@@ -70,6 +70,7 @@ export function MorePopover({
       role="dialog"
       aria-label={format(date, 'PPPP', { locale: ctx.locale })}
       tabIndex={-1}
+      data-rlc-day={key}
       style={position ?? { visibility: 'hidden' }}
     >
       <div className="rlc-popover__head">

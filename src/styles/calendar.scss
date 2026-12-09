@@ -735,6 +735,7 @@
 }
 
 .rlc-timegrid__allday-cell {
+  position: relative;
   border-left: 1px solid var(--_border);
   margin: -4px 0;
 }
@@ -1079,6 +1080,149 @@
 
 .rlc-popover__list > .rlc-event {
   margin: 0;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Drag and drop                                                              */
+/* -------------------------------------------------------------------------- */
+
+.rlc--dragging {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.rlc--dragging,
+.rlc--dragging * {
+  cursor: grabbing !important;
+}
+
+.rlc--resizing,
+.rlc--resizing * {
+  cursor: ns-resize !important;
+}
+
+.rlc--resizing.rlc--view-day-reverse,
+.rlc--resizing.rlc--view-day-reverse * {
+  cursor: ew-resize !important;
+}
+
+/* On touch screens a long press picks an item up, without the system menu. */
+.rlc-event--draggable {
+  -webkit-touch-callout: none;
+}
+
+/* The dragged item stays in place, faded, until it is dropped. */
+.rlc-event--dragging {
+  opacity: 0.4;
+}
+
+/* A resized item grows or shrinks in place: only its new size shows. */
+.rlc--resizing .rlc-event--dragging {
+  opacity: 0;
+}
+
+/* The bottom edge of a timeline item (the right edge in DAY_REVERSE) drags its end. */
+.rlc-event__resize {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  height: min(8px, 35%);
+  cursor: ns-resize;
+  -webkit-touch-callout: none;
+}
+
+.rlc-dayrev__track .rlc-event__resize {
+  top: 0;
+  left: auto;
+  width: min(8px, 35%);
+  height: auto;
+  cursor: ew-resize;
+}
+
+/* A grip, like in Google Calendar, on the item under the pointer. */
+.rlc-event__resize::after {
+  position: absolute;
+  inset: auto 0 2px;
+  width: 12px;
+  height: 4px;
+  margin: 0 auto;
+  border-block: 1px solid;
+  opacity: 0;
+  transition: opacity 120ms;
+  content: '';
+}
+
+.rlc-dayrev__track .rlc-event__resize::after {
+  inset: 0 2px 0 auto;
+  width: 4px;
+  height: 12px;
+  margin: auto 0;
+  border: 0;
+  border-inline: 1px solid;
+}
+
+@media (hover: hover) {
+  .rlc:not(.rlc--dragging)
+    .rlc-event--resizable:hover
+    .rlc-event__resize::after {
+    opacity: 0.75;
+  }
+}
+
+/* Where it lands: the item with its new time, lifted above the others. */
+.rlc-event--preview {
+  z-index: 70;
+  box-shadow:
+    0 2px 6px rgb(0 0 0 / 0.28),
+    0 8px 24px rgb(0 0 0 / 0.16);
+  pointer-events: none !important;
+}
+
+.rlc-event--dot.rlc-event--preview {
+  background: var(--_bg);
+}
+
+.rlc-timegrid__events > .rlc-event--preview,
+.rlc-dayrev__track > .rlc-event--preview {
+  transition:
+    top 80ms ease-out,
+    left 80ms ease-out,
+    width 80ms ease-out,
+    height 80ms ease-out;
+}
+
+/* The days, or the hour, it would cover. */
+.rlc-cell--drop::after,
+.rlc-timegrid__allday-cell--drop::after,
+.rlc-inplace__cell--drop::after {
+  position: absolute;
+  inset: 0;
+  background: var(--_drag-color, var(--_event-bg));
+  opacity: 0.14;
+  content: '';
+  pointer-events: none;
+}
+
+/* Over the cell rather than in its list, so the rows do not move under the pointer. */
+.rlc-inplace__cell > .rlc-event--preview {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  left: 3px;
+}
+
+/* The "+N more" list makes way while one of its items is dragged. */
+.rlc--dragging .rlc-popover {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rlc-event--preview,
+  .rlc-event__resize::after {
+    transition: none !important;
+  }
 }
 
 /* -------------------------------------------------------------------------- */

@@ -69,3 +69,7 @@ export const MIN_ITEM_MINUTES = 20;
 export const MOMENT_ITEM_MINUTES = 30;
 /** Timeline items shorter than this (minutes) are drawn on one line. */
 export const COMPACT_ITEM_MINUTES = 45;
+/** Items dragged on a timeline move in steps of this many minutes. */
+export const DRAG_SNAP_MINUTES = 15;
+/** Length, in minutes, of an all-day item dropped on a timeline. */
+export const DROP_ITEM_MINUTES = 60;

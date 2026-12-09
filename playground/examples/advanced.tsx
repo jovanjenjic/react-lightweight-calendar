@@ -113,6 +113,63 @@ function CreateEvents({ theme }: { theme: 'light' | 'dark' | 'auto' }) {
 
 /* -------------------------------------------------------------------------- */
 
+function DragAndDrop({ theme }: { theme: 'light' | 'dark' | 'auto' }) {
+  const { view, setView, date, setDate } = useCalendarState('WEEK_TIME');
+  const [events, setEvents] = useState<Event[]>(() => weekEvents());
+  const [log, setLog] = useState<string[]>([]);
+  const [resizable, setResizable] = useState(true);
+  const update = (item: Event, updatedItem: Event, entry: string) => {
+    setEvents((list) => list.map((x) => (x === item ? updatedItem : x)));
+    setLog((prev) => [`${item.title} ${entry}`, ...prev].slice(0, 8));
+  };
+  return (
+    <>
+      <Controls>
+        <Field label="Resizing">
+          <select
+            value={resizable ? 'on' : 'off'}
+            onChange={(e) => setResizable(e.target.value === 'on')}
+          >
+            <option value="on">On (onItemResize)</option>
+            <option value="off">Off</option>
+          </select>
+        </Field>
+      </Controls>
+      <div className="pg-split">
+        <Frame height={620}>
+          <Calendar<Event>
+            theme={theme}
+            data={events}
+            currentView={view}
+            onViewChange={setView}
+            currentDate={date}
+            setCurrentDate={setDate}
+            activeTimeDateField="startTime-endTime"
+            isItemDraggable={(item) => item.id !== 'holiday'}
+            onItemDrop={({ item, updatedItem, start, allDay }) => {
+              const when = format(start, allDay ? 'EEE d MMM' : 'EEE d MMM, p');
+              update(
+                item,
+                updatedItem,
+                `→ ${when}${allDay ? ' (all day)' : ''}`,
+              );
+            }}
+            onItemResize={
+              resizable
+                ? ({ item, updatedItem, end }) =>
+                    update(item, updatedItem, `ends ${format(end, 'p')}`)
+                : undefined
+            }
+          />
+        </Frame>
+        <Log entries={log} />
+      </div>
+    </>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+
 function Callbacks({ theme }: { theme: 'light' | 'dark' | 'auto' }) {
   const { view, setView, date, setDate } = useCalendarState('WEEK_TIME');
   const data = useMemo(() => weekEvents(), []);
@@ -443,6 +500,14 @@ export const advancedExamples: Example[] = [
     description:
       'onCellClick creates an event where you click, onItemClick selects it for editing.',
     Component: CreateEvents,
+  },
+  {
+    id: 'drag-and-drop',
+    group: 'Recipes',
+    title: 'Drag and drop',
+    description:
+      'Drag items to another day or time in any view; on touch, press and hold first. Drag the bottom edge of a timed item to resize it. The team offsite is locked with isItemDraggable.',
+    Component: DragAndDrop,
   },
   {
     id: 'callbacks',

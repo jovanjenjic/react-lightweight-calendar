@@ -37,6 +37,25 @@ export function TimeGridView({
     [timed, days, startHour, endHour],
   );
 
+  // Where a dragged item would land: in the all-day row, or on the timeline.
+  const drop = ctx.drag?.preview;
+  const dropInAllDay = !!drop && belongsToAllDayRow(drop);
+  // A resized item keeps its place among the items beside it.
+  const resizedKey = ctx.drag?.mode === 'resize' ? ctx.drag.n.key : null;
+  const dropAllDay = useMemo(
+    () => (drop && dropInAllDay ? layoutDayRow([drop], days).segments : []),
+    [drop, dropInAllDay, days],
+  );
+  const dropColumns = useMemo(
+    () =>
+      days.map((day) =>
+        drop && !dropInAllDay
+          ? layoutTimeGrid([drop], day, { startHour, endHour })
+          : [],
+      ),
+    [drop, dropInAllDay, days, startHour, endHour],
+  );
+
   const bodyRef = useScrollToHour(range);
   const nowMinutes =
     ctx.now.getHours() * 60 + ctx.now.getMinutes() - startHour * 60;
@@ -75,8 +94,15 @@ export function TimeGridView({
           {days.map((day, i) => (
             <div
               key={toDateKey(day)}
-              className="rlc-timegrid__allday-cell"
+              className={cn(
+                'rlc-timegrid__allday-cell',
+                dropAllDay.some(
+                  (s) => i >= s.startCol && i < s.startCol + s.span,
+                ) && 'rlc-timegrid__allday-cell--drop',
+              )}
               style={{ gridColumn: i + 2, gridRow: '1 / -1' }}
+              data-rlc-zone="allday"
+              data-rlc-day={toDateKey(day)}
               onClick={(event) =>
                 props.onCellHeaderClick?.(
                   createCellInfo(ctx, day, { hour: 0, wholeDay: true }),
@@ -100,10 +126,26 @@ export function TimeGridView({
               />
             );
           })}
+          {dropAllDay.map((s) => {
+            const gridColumn = `${s.startCol + 2} / span ${s.span}`;
+            return (
+              <EventItem
+                key={`preview@${s.startCol}`}
+                n={s.n}
+                variant="bar"
+                isAllDay
+                continuesBefore={s.continuesBefore}
+                continuesAfter={s.continuesAfter}
+                header={{ gridColumn }}
+                preview
+                style={{ gridColumn, gridRow: 1 }}
+              />
+            );
+          })}
         </div>
       </div>
 
-      <div className="rlc-timegrid__body" ref={bodyRef}>
+      <div className="rlc-timegrid__body" ref={bodyRef} data-rlc-scroll="y">
         <div
           className="rlc-timegrid__grid"
           style={{ '--_hours': hours.length } as CSSProperties}
@@ -132,6 +174,8 @@ export function TimeGridView({
                   isToday && 'rlc-timegrid__col--today',
                 )}
                 style={{ gridColumn: i + 2 }}
+                data-rlc-zone="time"
+                data-rlc-day={toDateKey(day)}
               >
                 {hours.map((hour) => (
                   <div
@@ -166,6 +210,30 @@ export function TimeGridView({
                       }
                     />
                   ))}
+                  {dropColumns[i].map((s) => {
+                    const source =
+                      resizedKey &&
+                      columns[i].find((c) => c.n.key === resizedKey);
+                    return (
+                      <EventItem
+                        key="preview"
+                        n={s.n}
+                        variant="timed"
+                        continuesBefore={s.continuesBefore}
+                        continuesAfter={s.continuesAfter}
+                        isCompact={s.height < COMPACT_ITEM_MINUTES}
+                        preview
+                        style={
+                          {
+                            '--_top': s.top,
+                            '--_height': s.height,
+                            '--_left': source ? source.left : 0,
+                            '--_width': source ? source.width : 1,
+                          } as CSSProperties
+                        }
+                      />
+                    );
+                  })}
                 </div>
                 {isToday && showNow && (
                   <div

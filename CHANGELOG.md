@@ -1,5 +1,31 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- Drag and drop, like Google Calendar, in every view. `onItemDrop(info)` turns it on and
+  receives `updatedItem`, a copy of the item with its dates moved in the format they
+  had, and the new `start`, `end` and `allDay`. `isItemDraggable(item)` picks the items
+  that can move.
+  - While dragging, the item is drawn where it would land, with its new time, and the
+    days it would cover are tinted. The item stays faded in its place until dropped.
+  - Timelines move in steps of 15 minutes and keep the grabbed point under the pointer;
+    items can run past midnight into the day before or after. Multi-day items keep
+    their length and the day they were grabbed by, across weeks.
+  - Timed items dropped on the all-day row become all-day; all-day items dropped on a
+    timeline become an hour long.
+  - Views that scroll follow the pointer near their edges. Escape cancels, a drag never
+    counts as a click, and on touch screens a long press picks an item up. Items in the
+    "+N more" list can be dragged out of it.
+- Resizing, like Google Calendar: `onItemResize(info)` gives timed items a handle on
+  their bottom edge in `WEEK_TIME` and `DAY`, and on their right edge in `DAY_REVERSE`.
+  Dragging it moves the end in steps of 15 minutes; only the end field changes. `info`
+  is the same as for `onItemDrop`. `isItemResizable(item)` picks the items that can be
+  resized.
+- The `ItemDropInfo` type and the `DRAG_SNAP_MINUTES` and `DROP_ITEM_MINUTES` constants
+  are exported.
+
 ## 3.1.0
 
 ### New

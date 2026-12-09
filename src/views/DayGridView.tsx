@@ -53,6 +53,7 @@ export function DayGridView({ items, range }: ViewProps) {
         setting === 'auto' && 'rlc-daygrid--auto',
       )}
       role="grid"
+      data-rlc-scroll="y"
     >
       <div className="rlc-daygrid__weekdays" role="row">
         {weeks[0].map((day, column) => (
@@ -142,6 +143,12 @@ function WeekRow({
   const { props, view, labels } = ctx;
   const isMonth = view === 'MONTH';
   const month = ctx.currentDate.getMonth();
+  // Where a dragged item would land in this week: its days, and a bar on top.
+  const drop = ctx.drag?.preview;
+  const dropSegments = useMemo(
+    () => (drop ? layoutDayRow([drop], days).segments : []),
+    [drop, days],
+  );
 
   const dateInfo = (day: Date) =>
     createDateInfo(day, { today: ctx.now, currentMonth: month });
@@ -177,7 +184,13 @@ function WeekRow({
                 !isCurrentMonth && 'rlc-cell--other-month',
                 key === ctx.todayKey && 'rlc-cell--today',
                 ctx.collapsedCells.has(key) && 'rlc-cell--collapsed',
+                drop &&
+                  key >= drop.firstKey &&
+                  key <= drop.lastKey &&
+                  'rlc-cell--drop',
               )}
+              data-rlc-zone="day"
+              data-rlc-day={key}
               onClick={(event) =>
                 props.onCellClick?.(
                   createCellInfo(ctx, day, { currentMonth: month }),
@@ -234,6 +247,21 @@ function WeekRow({
             style={{
               gridColumn: `${s.startCol + 1} / span ${s.span}`,
               gridRow: s.lane + 2,
+            }}
+          />
+        ))}
+        {dropSegments.map((s) => (
+          <EventItem
+            key={`preview@${s.startCol}`}
+            n={s.n}
+            variant={s.isBar ? 'bar' : 'dot'}
+            isAllDay={s.n.isAllDay}
+            continuesBefore={s.continuesBefore}
+            continuesAfter={s.continuesAfter}
+            preview
+            style={{
+              gridColumn: `${s.startCol + 1} / span ${s.span}`,
+              gridRow: 2,
             }}
           />
         ))}

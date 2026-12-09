@@ -6,10 +6,11 @@
 [![bundle size](https://img.shields.io/bundlephobia/minzip/react-lightweight-calendar)](https://bundlephobia.com/package/react-lightweight-calendar)
 [![license](https://img.shields.io/npm/l/react-lightweight-calendar.svg)](./LICENSE)
 
-A lightweight, customizable event calendar and scheduler for React. Give it an array of
-objects with dates and it lays them out the way Google Calendar does: a month grid, week
-and day timelines, a horizontal day timeline and hour-by-hour views. Use it for events,
-bookings, shifts or any other dated items.
+A lightweight, customizable event calendar and scheduler for React, with drag and drop.
+Give it an array of objects with dates and it lays them out the way Google Calendar
+does: a month grid, week and day timelines, a horizontal day timeline and hour-by-hour
+views. Drag items to another day or time, or resize them, like in Google Calendar. Use
+it for events, bookings, shifts or any other dated items.
 
 **[Documentation](https://calendar-react.com)** ·
 **[Examples & playground](https://calendar-react.com/examples)** ·
@@ -24,6 +25,8 @@ bookings, shifts or any other dated items.
 - **Themeable** with CSS variables, plus light, dark and automatic themes.
 - **Responsive**: adapts to the width it gets, not the window, down to phones.
 - **No side effects on your page**: no global CSS, no outer margin or padding.
+- **Drag and drop** in every view, like Google Calendar: see where an item lands before
+  you drop it, with mouse or touch. Resize timed items by their bottom edge.
 - **Tooltips** with the full text of items that are cut off.
 - **Accessible**: items and controls work with the keyboard and have labels.
 - **TypeScript**, React 18 and 19, ESM and CommonJS, `date-fns` as its only dependency.
@@ -143,6 +146,8 @@ Dates can be ISO 8601 strings, `Date` objects or timestamps.
 | `cellDisplayMode`      | `CellDisplayMode`                                | all expanded                                                 | Cells that show only their last item, per view. See below.                                      |
 | `disableHoverEffect`   | `boolean`                                        | `false`                                                      | Turns off the hover highlight of items.                                                         |
 | `disableTooltip`       | `boolean`                                        | `false`                                                      | Turns off the tooltip with the full text of cut-off items. See [Tooltips](#tooltips).           |
+| `isItemDraggable`      | `(item: T) => boolean`                           | all items                                                    | Items that can be dragged when `onItemDrop` is set. See [Drag and drop](#drag-and-drop).        |
+| `isItemResizable`      | `(item: T) => boolean`                           | all timed items with an end                                  | Items that can be resized when `onItemResize` is set. See [Resizing](#resizing).                |
 | `theme`                | `'light' \| 'dark' \| 'auto'`                    | `'light'`                                                    | `'auto'` follows the system setting.                                                            |
 | `className`, `style`   |                                                  |                                                              | On the root element, for example for [CSS variables](#theming).                                 |
 
@@ -162,6 +167,8 @@ for single cells (`yyyy-MM-dd`, or `yyyy-MM-dd HH:mm:ss` for hour cells).
 | `onHourClick`       | `(hour, event)` in week views, `(dateInfo, event)` in day views                                   |
 | `onColorDotClick`   | `(dot, event)`                                                                                    |
 | `onMoreClick`       | `(date, items, event)`; without it, a list of the day opens                                       |
+| `onItemDrop`        | `(info)` when an item was dragged to a new day or time. See [Drag and drop](#drag-and-drop)       |
+| `onItemResize`      | `(info)` when the end of an item was dragged to a new time. See [Resizing](#resizing)             |
 
 `cell` is a `CellInfo`, a `DateInfo` with the cell's period and your items in it:
 
@@ -188,6 +195,68 @@ string.
   }
   onItemClick={(item, _event, info) => openEvent(item.id, info.start)}
 />
+```
+
+### Drag and drop
+
+Pass `onItemDrop` and items can be dragged to another day or time in every view, like
+in Google Calendar. While you drag, the item is drawn where it would land, with its new
+time, and stays faded in its place until you drop it.
+
+- On the timelines items move in steps of 15 minutes, and the point where you grabbed
+  one stays under the pointer. They can run past midnight into the day before or after.
+- Multi-day items move by whole days and keep their length, also across weeks. Items
+  in the "+N more" list can be dragged out of it.
+- A timed item dropped on the all-day row becomes an all-day item of that day. An
+  all-day item dropped on a timeline becomes an hour there.
+- Near the edge of a view that scrolls, dragging scrolls it. Escape cancels. On touch
+  screens, press and hold an item to pick it up.
+
+The calendar does not change your data. Put `info.updatedItem` in place of `info.item`:
+a copy with the date fields moved, each in the format it had (`Date`, timestamp or
+string), and `allDay` set when that changed. Until you do, the item stays where it was,
+which is also how to refuse a drop. `isItemDraggable` picks the items that can move.
+
+```jsx
+const [events, setEvents] = useState(initialEvents);
+
+<Calendar
+  data={events}
+  activeTimeDateField="start-end"
+  onItemDrop={({ item, updatedItem }) =>
+    setEvents((list) => list.map((e) => (e === item ? updatedItem : e)))
+  }
+  isItemDraggable={(event) => !event.locked}
+/>;
+```
+
+`info` is `{ item, updatedItem, start, end, allDay, view }`. `end` is exclusive: for
+all-day items, the midnight after the last day. Send `start` and `end` to your server,
+or the whole `updatedItem`.
+
+#### Resizing
+
+Pass `onItemResize` and timed items get a handle on their bottom edge in `WEEK_TIME`
+and `DAY` (the right edge in `DAY_REVERSE`): drag it to make the item longer or
+shorter, like in Google Calendar. The end moves in steps of 15 minutes on the day of
+that edge, and the item stays at least 15 minutes long. Only the end field changes;
+the start is left as it was.
+
+`info` is the same as for `onItemDrop`, so one function can handle both.
+`isItemResizable` picks the items that can be resized. Items without an end field of
+their own, all-day items, items that end after `endHour` and the views without a
+timeline have no handle.
+
+```jsx
+const update = ({ item, updatedItem }) =>
+  setEvents((list) => list.map((e) => (e === item ? updatedItem : e)));
+
+<Calendar
+  data={events}
+  activeTimeDateField="start-end"
+  onItemDrop={update}
+  onItemResize={update}
+/>;
 ```
 
 ### Render props
@@ -371,8 +440,9 @@ const onCellClick: CalendarProps<Event>['onCellClick'] = (cell, event) => {
 ```
 
 Among the exported types: `CalendarProps<T>`, `CalendarView`, `CalendarItem`,
-`DateInfo`, `CellInfo<T>`, `ItemRenderInfo`, `ColorDot`, `CalendarLabels`, `TimeFormat`,
-`CellDisplayMode`, `CalendarTheme` and the argument types of every render prop.
+`DateInfo`, `CellInfo<T>`, `ItemRenderInfo`, `ItemDropInfo<T>`, `ColorDot`,
+`CalendarLabels`, `TimeFormat`, `CellDisplayMode`, `CalendarTheme` and the argument
+types of every render prop and callback.
 
 ## Constants and helpers
 
@@ -384,16 +454,17 @@ import { CALENDAR_VIEWS, DEFAULT_LABELS } from 'react-lightweight-calendar';
 const labels = { ...DEFAULT_LABELS, today: 'Now' };
 ```
 
-| Constant                                    | Value                                                           |
-| ------------------------------------------- | --------------------------------------------------------------- |
-| `CALENDAR_VIEWS`, `WEEK_VIEWS`, `DAY_VIEWS` | All views, the one-week views, the one-day views                |
-| `DEFAULT_LABELS`                            | English texts of every label                                    |
-| `DEFAULT_FORMATS`                           | date-fns patterns for weekdays, hours and item times            |
-| `DEFAULT_VIEW`, `DEFAULT_WEEK_STARTS_ON`    | `'MONTH'`, `1` (Monday)                                         |
-| `DEFAULT_DAY_MAX_ITEMS`                     | Rows per week in `MONTH`, including "+N more" (`3`)             |
-| `DEFAULT_SCROLL_HOUR`                       | Hour the timelines scroll to when today is not shown (`8`)      |
-| `MIN_ITEM_MINUTES`, `MOMENT_ITEM_MINUTES`   | Shortest drawn timeline item (`20`), item without an end (`30`) |
-| `COMPACT_ITEM_MINUTES`                      | Timeline items shorter than this are drawn on one line (`45`)   |
+| Constant                                    | Value                                                                |
+| ------------------------------------------- | -------------------------------------------------------------------- |
+| `CALENDAR_VIEWS`, `WEEK_VIEWS`, `DAY_VIEWS` | All views, the one-week views, the one-day views                     |
+| `DEFAULT_LABELS`                            | English texts of every label                                         |
+| `DEFAULT_FORMATS`                           | date-fns patterns for weekdays, hours and item times                 |
+| `DEFAULT_VIEW`, `DEFAULT_WEEK_STARTS_ON`    | `'MONTH'`, `1` (Monday)                                              |
+| `DEFAULT_DAY_MAX_ITEMS`                     | Rows per week in `MONTH`, including "+N more" (`3`)                  |
+| `DEFAULT_SCROLL_HOUR`                       | Hour the timelines scroll to when today is not shown (`8`)           |
+| `MIN_ITEM_MINUTES`, `MOMENT_ITEM_MINUTES`   | Shortest drawn timeline item (`20`), item without an end (`30`)      |
+| `COMPACT_ITEM_MINUTES`                      | Timeline items shorter than this are drawn on one line (`45`)        |
+| `DRAG_SNAP_MINUTES`, `DROP_ITEM_MINUTES`    | Dragging step on timelines (`15`), all-day item dropped there (`60`) |
 
 The functions the calendar uses are exported too, for your own controls or views. They
 are pure and never modify their arguments. For example, to load only the visible days:
