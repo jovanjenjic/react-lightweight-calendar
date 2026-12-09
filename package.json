@@ -60,7 +60,7 @@
   "homepage": "https://calendar-react.com",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/jovanjenjic/react-lightweight-calendar"
+    "url": "git+https://github.com/jovanjenjic/react-lightweight-calendar.git"
   },
   "bugs": {
     "url": "https://github.com/jovanjenjic/react-lightweight-calendar/issues"
