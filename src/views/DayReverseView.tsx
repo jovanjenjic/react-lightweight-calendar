@@ -26,6 +26,16 @@ export function DayReverseView({
     () => layoutHorizontal(items, day, { startHour, endHour }),
     [items, day, startHour, endHour],
   );
+  // Where a dragged item would land, on the lane it was on.
+  const drop = ctx.drag?.preview;
+  const dragKey = ctx.drag?.n.key;
+  const dropSegments = useMemo(() => {
+    if (!drop) return [];
+    const lane = segments.find((s) => s.n.key === dragKey)?.lane ?? 0;
+    return layoutHorizontal([drop], day, { startHour, endHour }).segments.map(
+      (s) => ({ ...s, lane }),
+    );
+  }, [drop, dragKey, segments, day, startHour, endHour]);
   const scrollRef = useScrollToHour(range, 'x');
   const isToday = toDateKey(day) === ctx.todayKey;
   const nowMinutes =
@@ -38,7 +48,7 @@ export function DayReverseView({
   return (
     <div className="rlc-dayrev">
       <DayHeader day={day} column={0} />
-      <div className="rlc-dayrev__scroll" ref={scrollRef}>
+      <div className="rlc-dayrev__scroll" ref={scrollRef} data-rlc-scroll="x">
         <div
           className="rlc-dayrev__inner"
           style={
@@ -55,7 +65,12 @@ export function DayReverseView({
               </div>
             ))}
           </div>
-          <div className="rlc-dayrev__track">
+          <div
+            className="rlc-dayrev__track"
+            data-rlc-zone="time"
+            data-rlc-axis="x"
+            data-rlc-day={toDateKey(day)}
+          >
             {hours.map((hour) => (
               <div
                 key={hour}
@@ -77,6 +92,24 @@ export function DayReverseView({
                 isCompact
                 continuesBefore={s.continuesBefore}
                 continuesAfter={s.continuesAfter}
+                style={
+                  {
+                    '--_left': s.left / total,
+                    '--_width': s.width / total,
+                    '--_lane': s.lane,
+                  } as CSSProperties
+                }
+              />
+            ))}
+            {dropSegments.map((s) => (
+              <EventItem
+                key="preview"
+                n={s.n}
+                variant="timed"
+                isCompact
+                continuesBefore={s.continuesBefore}
+                continuesAfter={s.continuesAfter}
+                preview
                 style={
                   {
                     '--_left': s.left / total,

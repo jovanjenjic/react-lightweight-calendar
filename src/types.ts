@@ -159,6 +159,24 @@ export interface ItemRenderInfo {
   startTimeLabel: string;
 }
 
+/** Where a dragged item was dropped, passed to `onItemDrop` and `onItemResize`. */
+export interface ItemDropInfo<T extends CalendarItem = CalendarItem> {
+  /** Your original object. */
+  item: T;
+  /**
+   * A copy of `item` with its date fields moved, each in the format it had (`Date`,
+   * timestamp or string), and `allDay` set when that changed. Put it in place of `item`.
+   */
+  updatedItem: T;
+  /** The new start. */
+  start: Date;
+  /** The new end, exclusive: for all-day items, the midnight after the last day. */
+  end: Date;
+  /** Dropped as an all-day item. */
+  allDay: boolean;
+  view: CalendarView;
+}
+
 export interface HeaderItemExtras extends ItemRenderInfo {
   /** CSS grid columns the item covers in the all-day row, e.g. `'2 / 5'`. */
   gridColumn: string;
@@ -319,6 +337,24 @@ export interface CalendarProps<T extends CalendarItem = CalendarItem> {
     event: MouseEvent<HTMLElement>,
     info: ItemRenderInfo,
   ) => void;
+  /**
+   * Turns on drag and drop: an item was dragged to a new day or time. Put
+   * `info.updatedItem` in your data; until you do, the item stays where it was.
+   */
+  onItemDrop?: (info: ItemDropInfo<T>) => void;
+  /** Which items can be dragged when `onItemDrop` is set. Default all of them. */
+  isItemDraggable?: (item: T) => boolean;
+  /**
+   * Turns on resizing: the end of a timed item was dragged by its bottom edge (the
+   * right edge in `DAY_REVERSE`) in `WEEK_TIME`, `DAY` and `DAY_REVERSE`. Only the end
+   * changes. Put `info.updatedItem` in your data, like for `onItemDrop`.
+   */
+  onItemResize?: (info: ItemDropInfo<T>) => void;
+  /**
+   * Which items can be resized when `onItemResize` is set. Default all timed items with
+   * an end field of their own.
+   */
+  isItemResizable?: (item: T) => boolean;
   /** A day cell or an hour slot was clicked, outside its items. */
   onCellClick?: (cell: CellInfo<T>, event: MouseEvent<HTMLElement>) => void;
   /** A day header, or the all-day row of `WEEK_TIME` and `DAY`, was clicked. */

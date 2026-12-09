@@ -3,6 +3,7 @@ import Calendar, {
   type CalendarProps,
   type CalendarView,
   type CellInfo,
+  type ItemDropInfo,
   type ItemRenderInfo,
 } from './index';
 
@@ -781,6 +782,408 @@ describe('Calendar', () => {
       cy.wait(600);
       cy.get('.rlc-tooltip').should('not.exist');
       cy.get('.rlc-event[title]').should('not.exist');
+    });
+  });
+
+  describe('drag and drop', () => {
+    /** Data in state, updated on drop like an app would. */
+    function Draggable(
+      props: Partial<CalendarProps<Item>> & {
+        initialView?: CalendarView;
+        onDrop?: (info: ItemDropInfo<Item>) => void;
+        /** Turns on resizing too. */
+        onResize?: (info: ItemDropInfo<Item>) => void;
+      },
+    ) {
+      const { onDrop, onResize, ...rest } = props;
+      const [data, setData] = useState(items);
+      const update = (info: ItemDropInfo<Item>) =>
+        setData((list) =>
+          list.map((x) => (x === info.item ? info.updatedItem : x)),
+        );
+      return (
+        <Harness
+          data={data}
+          onItemDrop={(info) => {
+            onDrop?.(info);
+            update(info);
+          }}
+          onItemResize={
+            onResize &&
+            ((info) => {
+              onResize(info);
+              update(info);
+            })
+          }
+          {...rest}
+        />
+      );
+    }
+
+    type Point = [x: number, y: number];
+    const fire = (
+      target: EventTarget,
+      type: string,
+      [x, y]: Point,
+      pointerType = 'mouse',
+    ) =>
+      target.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          pointerId: 1,
+          isPrimary: true,
+          button: 0,
+          buttons: type === 'pointerup' ? 0 : 1,
+          pointerType,
+          clientX: x,
+          clientY: y,
+        }),
+      );
+    /** Presses `item` near its top-left corner and moves past the drag distance. */
+    const grab = (item: Element, pointerType = 'mouse'): Point => {
+      const box = item.getBoundingClientRect();
+      const point: Point = [box.left + 6, box.top + 6];
+      fire(item, 'pointerdown', point, pointerType);
+      if (pointerType === 'mouse') {
+        fire(window, 'pointermove', [point[0] + 8, point[1] + 8]);
+      }
+      return point;
+    };
+    const moveTo = (point: Point) => fire(window, 'pointermove', point);
+    const release = (point: Point) => fire(window, 'pointerup', point);
+    /** A point in the timeline column of `day`, at `minute` after midnight. */
+    const timeline = (day: string, minute: number): Point => {
+      const box = document
+        .querySelector(`.rlc-timegrid__col[data-rlc-day="${day}"]`)!
+        .getBoundingClientRect();
+      return [box.left + 20, box.top + (minute / 60) * 48];
+    };
+    const cell = (selector: string): Point => {
+      const box = document.querySelector(selector)!.getBoundingClientRect();
+      return [box.left + 20, box.top + box.height / 2];
+    };
+    const solo = '.rlc-timegrid__events .rlc-event:contains("Solo")';
+
+    beforeEach(() => cy.viewport(1200, 800));
+
+    it('moves a timed item, with its new time where it lands', () => {
+      const onDrop = cy.stub().as('drop');
+      cy.mount(<Draggable onDrop={onDrop} />);
+      let target: Point;
+      cy.get(solo).then(($item) => {
+        // Solo is Thursday 14:00-15:00, grabbed at about 14:07: two hours later.
+        grab($item[0]);
+        target = timeline('2025-06-06', 16 * 60 + 10);
+        moveTo(target);
+      });
+      cy.get('.rlc').should('have.class', 'rlc--dragging');
+      cy.get('.rlc-event--dragging').should('contain', 'Solo');
+      cy.get(
+        '.rlc-timegrid__col[data-rlc-day="2025-06-06"] .rlc-event--preview',
+      )
+        .should('contain', '4:00 PM – 5:00 PM')
+        .and('have.attr', 'aria-hidden', 'true');
+      cy.then(() => release(target));
+
+      cy.get('@drop').should('have.been.calledOnce');
+      cy.get('@drop')
+        .its('firstCall.args.0')
+        .should((info) => {
+          expect(info.item.id).to.equal('solo');
+          expect(info.start).to.deep.equal(new Date(2025, 5, 6, 16));
+          expect(info.end).to.deep.equal(new Date(2025, 5, 6, 17));
+          expect(info.allDay).to.equal(false);
+          expect(info.view).to.equal('WEEK_TIME');
+          expect(info.updatedItem).to.deep.equal({
+            ...info.item,
+            start: at(6, 16),
+            end: at(6, 17),
+          });
+        });
+      cy.get('.rlc--dragging, .rlc-event--preview').should('not.exist');
+      cy.get(
+        '.rlc-timegrid__col[data-rlc-day="2025-06-06"] .rlc-event:contains("Solo")',
+      ).should('exist');
+    });
+
+    it('moves a timed item up past midnight into the day before', () => {
+      const onDrop = cy.stub().as('drop');
+      cy.mount(<Draggable onDrop={onDrop} />);
+      cy.get('.rlc-timegrid__body').scrollTo('top');
+      let target: Point;
+      cy.get('.rlc-event:contains("Overlap A")').then(($item) => {
+        // Overlap A is Wednesday 9:00-10:30, grabbed near its end (10:25).
+        const box = $item[0].getBoundingClientRect();
+        const point: Point = [box.left + 6, box.bottom - 4];
+        fire($item[0], 'pointerdown', point);
+        moveTo([point[0], point[1] - 8]);
+        target = timeline('2025-06-04', 2);
+        moveTo(target);
+      });
+      // A piece on each day, and a step of it left on Wednesday.
+      cy.get(
+        '.rlc-timegrid__col[data-rlc-day="2025-06-03"] .rlc-event--preview',
+      ).should('exist');
+      cy.get(
+        '.rlc-timegrid__col[data-rlc-day="2025-06-04"] .rlc-event--preview',
+      ).should('exist');
+      cy.then(() => release(target));
+      cy.get('@drop')
+        .its('firstCall.args.0')
+        .should((info) => {
+          expect(info.start).to.deep.equal(new Date(2025, 5, 3, 22, 45));
+          expect(info.end).to.deep.equal(new Date(2025, 5, 4, 0, 15));
+        });
+    });
+
+    it('turns a timed item into an all-day item and back', () => {
+      const onDrop = cy.stub().as('drop');
+      cy.mount(<Draggable onDrop={onDrop} />);
+      cy.get(solo).then(($item) => {
+        grab($item[0]);
+        const target = cell(
+          '.rlc-timegrid__allday-cell[data-rlc-day="2025-06-07"]',
+        );
+        moveTo(target);
+        release(target);
+      });
+      cy.get('@drop')
+        .its('lastCall.args.0')
+        .should('deep.include', { allDay: true });
+      cy.get('.rlc-timegrid__allday .rlc-event:contains("Solo")').should(
+        'have.css',
+        'grid-column-start',
+        '7',
+      );
+
+      // Back on the timeline it becomes an hour at the slot under the pointer.
+      cy.get('.rlc-timegrid__allday .rlc-event:contains("Solo")').then(
+        ($item) => {
+          grab($item[0]);
+          const target = timeline('2025-06-05', 10 * 60 + 20);
+          moveTo(target);
+          release(target);
+        },
+      );
+      cy.get('@drop')
+        .its('lastCall.args.0')
+        .should((info) => {
+          expect(info.allDay).to.equal(false);
+          expect(info.start).to.deep.equal(new Date(2025, 5, 5, 10, 15));
+          expect(info.end).to.deep.equal(new Date(2025, 5, 5, 11, 15));
+          expect(info.updatedItem.allDay).to.equal(false);
+        });
+    });
+
+    it('keeps the grabbed day of a multi-day item under the pointer, across weeks', () => {
+      const onDrop = cy.stub().as('drop');
+      cy.mount(<Draggable initialView="MONTH" onDrop={onDrop} />);
+      cy.get('.rlc-week__content .rlc-event:contains("Conference")').then(
+        ($item) => {
+          // Conference is Monday to Thursday; grab it on Wednesday the 4th.
+          const wednesday = cell('.rlc-cell[data-rlc-day="2025-06-04"]');
+          const y = $item[0].getBoundingClientRect().top + 6;
+          fire($item[0], 'pointerdown', [wednesday[0], y]);
+          moveTo([wednesday[0] + 10, y]);
+          moveTo(cell('.rlc-cell[data-rlc-day="2025-06-09"]'));
+        },
+      );
+      // Saturday to Tuesday: a piece in each week, and the days it covers.
+      cy.get('.rlc-event--preview').should('have.length', 2);
+      cy.get('.rlc-cell--drop').should('have.length', 4);
+      cy.then(() => release(cell('.rlc-cell[data-rlc-day="2025-06-09"]')));
+      cy.get('@drop')
+        .its('firstCall.args.0.updatedItem')
+        .should('deep.include', { start: '2025-06-07', end: '2025-06-10' });
+    });
+
+    it('cancels with Escape and never turns a drag into a click', () => {
+      const onDrop = cy.stub().as('drop');
+      const onItemClick = cy.stub().as('click');
+      cy.mount(<Draggable onDrop={onDrop} onItemClick={onItemClick} />);
+      cy.get(solo).then(($item) => {
+        grab($item[0]);
+        moveTo(timeline('2025-06-06', 16 * 60));
+      });
+      cy.get('.rlc-event--preview').should('exist');
+      cy.get('body').trigger('keydown', { key: 'Escape' });
+      cy.get('.rlc--dragging, .rlc-event--preview').should('not.exist');
+      cy.get(solo).then(($item) => {
+        release(timeline('2025-06-06', 16 * 60));
+        $item[0].click();
+      });
+      cy.get('@drop').should('not.have.been.called');
+      cy.get('@click').should('not.have.been.called');
+
+      // A press without moving is still a click.
+      cy.get(solo).then(($item) => {
+        const box = $item[0].getBoundingClientRect();
+        fire($item[0], 'pointerdown', [box.left + 6, box.top + 6]);
+        release([box.left + 6, box.top + 6]);
+        $item[0].click();
+      });
+      cy.get('@click').should('have.been.calledOnce');
+    });
+
+    it('drags only with onItemDrop, and only items that isItemDraggable allows', () => {
+      cy.mount(<Harness />);
+      cy.get('.rlc-event--draggable').should('not.exist');
+
+      const onDrop = cy.stub().as('drop');
+      cy.mount(
+        <Draggable
+          onDrop={onDrop}
+          isItemDraggable={(item) => item.id !== 'solo'}
+        />,
+      );
+      cy.get('.rlc-event--draggable').should('have.length.greaterThan', 0);
+      cy.get(solo)
+        .should('not.have.class', 'rlc-event--draggable')
+        .then(($item) => {
+          grab($item[0]);
+          moveTo(timeline('2025-06-06', 16 * 60));
+        });
+      cy.get('.rlc--dragging').should('not.exist');
+      cy.then(() => release(timeline('2025-06-06', 16 * 60)));
+      cy.get('@drop').should('not.have.been.called');
+    });
+
+    /** Presses the resize handle of `item` near its middle, at the edge. */
+    const grabEnd = (item: Element): Point => {
+      const handle = item.querySelector('.rlc-event__resize')!;
+      const box = handle.getBoundingClientRect();
+      const point: Point = [box.left + box.width / 2, box.top + box.height / 2];
+      fire(handle, 'pointerdown', point);
+      return point;
+    };
+
+    it('resizes a timed item by its bottom edge, on its own day', () => {
+      const onDrop = cy.stub().as('drop');
+      const onResize = cy.stub().as('resize');
+      cy.mount(<Draggable onDrop={onDrop} onResize={onResize} />);
+      let target: Point;
+      cy.get(solo).then(($item) => {
+        // Solo is Thursday 14:00-15:00. Pulled to 16:00, over Friday's column.
+        grabEnd($item[0]);
+        const [, y] = timeline('2025-06-05', 16 * 60);
+        target = [timeline('2025-06-06', 0)[0], y];
+        moveTo(target);
+      });
+      cy.get('.rlc').should('have.class', 'rlc--resizing');
+      cy.get(
+        '.rlc-timegrid__col[data-rlc-day="2025-06-05"] .rlc-event--preview',
+      ).should('contain', '2:00 PM – 4:00 PM');
+      cy.get(
+        '.rlc-timegrid__col[data-rlc-day="2025-06-06"] .rlc-event--preview',
+      ).should('not.exist');
+      cy.then(() => release(target));
+
+      cy.get('@drop').should('not.have.been.called');
+      cy.get('@resize')
+        .its('firstCall.args.0')
+        .should((info) => {
+          expect(info.start).to.deep.equal(new Date(2025, 5, 5, 14));
+          expect(info.end).to.deep.equal(new Date(2025, 5, 5, 16));
+          expect(info.allDay).to.equal(false);
+          // Only the end changes; the start is the same string.
+          expect(info.updatedItem).to.deep.equal({
+            ...info.item,
+            end: at(5, 16),
+          });
+        });
+      cy.get('.rlc--resizing, .rlc-event--preview').should('not.exist');
+      cy.get(solo).should('contain', '2:00 PM – 4:00 PM');
+
+      // Pushed up past its start, it stays one step long.
+      cy.get(solo).then(($item) => {
+        grabEnd($item[0]);
+        target = timeline('2025-06-05', 9 * 60);
+        moveTo(target);
+        release(target);
+      });
+      cy.get('@resize')
+        .its('lastCall.args.0.end')
+        .should('deep.equal', new Date(2025, 5, 5, 14, 15));
+    });
+
+    it('resizes by the right edge in DAY_REVERSE', () => {
+      const onResize = cy.stub().as('resize');
+      cy.mount(<Draggable initialView="DAY_REVERSE" onResize={onResize} />);
+      const a = '.rlc-dayrev__track .rlc-event:contains("Overlap A")';
+      cy.get(`${a} .rlc-event__resize`).scrollIntoView();
+      cy.get(a).then(($item) => {
+        // Overlap A is 9:00-10:30, pulled to 12:00.
+        grabEnd($item[0]);
+        const track = document
+          .querySelector('.rlc-dayrev__track')!
+          .getBoundingClientRect();
+        const point: Point = [
+          track.left + (track.width * 12) / 24,
+          track.top + 20,
+        ];
+        moveTo(point);
+        release(point);
+      });
+      cy.get('@resize')
+        .its('firstCall.args.0')
+        .should((info) => {
+          expect(info.start).to.deep.equal(new Date(2025, 5, 4, 9));
+          expect(info.end).to.deep.equal(new Date(2025, 5, 4, 12));
+        });
+    });
+
+    it('resizes only with onItemResize, timed items that isItemResizable allows', () => {
+      cy.mount(<Draggable />);
+      cy.get('.rlc-event__resize').should('not.exist');
+
+      cy.mount(
+        <Draggable
+          onResize={cy.stub()}
+          isItemResizable={(item) => item.id !== 'a'}
+        />,
+      );
+      cy.get(solo).find('.rlc-event__resize').should('exist');
+      cy.get('.rlc-event:contains("Overlap A") .rlc-event__resize').should(
+        'not.exist',
+      );
+      // Not on all-day items, and only on the last day of an overnight item.
+      cy.get('.rlc-timegrid__allday .rlc-event__resize').should('not.exist');
+      const night = (day: string) =>
+        `.rlc-timegrid__col[data-rlc-day="${day}"] .rlc-event:contains("Night shift")`;
+      cy.get(night('2025-06-06'))
+        .find('.rlc-event__resize')
+        .should('not.exist');
+      cy.get(night('2025-06-07')).find('.rlc-event__resize').should('exist');
+
+      // Only on timelines.
+      cy.mount(<Draggable initialView="MONTH" onResize={cy.stub()} />);
+      cy.get('.rlc-event').should('have.length.greaterThan', 0);
+      cy.get('.rlc-event__resize').should('not.exist');
+    });
+
+    it('picks an item up on touch after a long press, and lets a swipe scroll', () => {
+      cy.mount(<Draggable />);
+      // Moving right away is a scroll, not a drag.
+      cy.get(solo).then(($item) => {
+        const point = grab($item[0], 'touch');
+        fire(window, 'pointermove', [point[0], point[1] + 30], 'touch');
+      });
+      cy.wait(400);
+      cy.get('.rlc--dragging').should('not.exist');
+      cy.then(() => fire(window, 'pointercancel', [0, 0], 'touch'));
+
+      cy.get(solo).then(($item) => grab($item[0], 'touch'));
+      cy.wait(400);
+      cy.get('.rlc').should('have.class', 'rlc--dragging');
+      cy.then(() => {
+        const target = timeline('2025-06-06', 16 * 60 + 15);
+        fire(window, 'pointermove', target, 'touch');
+        fire(window, 'pointerup', target, 'touch');
+      });
+      cy.get(
+        '.rlc-timegrid__col[data-rlc-day="2025-06-06"] .rlc-event:contains("Solo")',
+      ).should('exist');
     });
   });
 });

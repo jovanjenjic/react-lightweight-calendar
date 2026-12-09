@@ -25,6 +25,8 @@ export interface EventItemProps extends Partial<ItemPiece> {
   /** Set for items in the all-day row, which use `renderHeaderItem`. */
   header?: { gridColumn: string };
   style?: CSSProperties;
+  /** Drawn where the dragged item would land: only a picture, not interactive. */
+  preview?: boolean;
 }
 
 /** One item, in any view: custom rendering, colors, hover, click and keyboard. */
@@ -37,6 +39,7 @@ export function EventItem({
   isCompact = false,
   header,
   style,
+  preview = false,
 }: EventItemProps) {
   const ctx = useCalendar();
   const { props } = ctx;
@@ -101,31 +104,69 @@ export function EventItem({
     ctx.hideTooltip();
   };
 
+  const draggable = !preview && ctx.canDrag(n);
+  const onPointerDown = (event: PointerEvent<HTMLElement>) => {
+    ctx.hideTooltip();
+    if (draggable) ctx.startDrag(event, n);
+  };
+  // On the timelines, the only views that draw the length, by the piece with the end.
+  const resizable =
+    !preview && variant === 'timed' && !continuesAfter && ctx.canResize(n);
+  const onResizePointerDown = (event: PointerEvent<HTMLElement>) => {
+    // Resizes, rather than moves, the item.
+    event.stopPropagation();
+    ctx.hideTooltip();
+    ctx.startDrag(event, n, 'resize');
+  };
+
+  const className = cn(
+    'rlc-event',
+    `rlc-event--${variant}`,
+    isCustom && 'rlc-event--custom',
+    info.isHovered && 'rlc-event--hovered',
+    continuesBefore && 'rlc-event--continues-before',
+    continuesAfter && 'rlc-event--continues-after',
+    isCompact && 'rlc-event--compact',
+    draggable && 'rlc-event--draggable',
+    resizable && 'rlc-event--resizable',
+    !preview && ctx.drag?.n.key === n.key && 'rlc-event--dragging',
+    preview && 'rlc-event--preview',
+  );
+  const colors = { ...itemColors(item.bgColor, item.textColor), ...style };
+
+  if (preview) {
+    return (
+      <div aria-hidden="true" className={className} style={colors}>
+        {content}
+      </div>
+    );
+  }
   return (
     <div
       role="button"
       tabIndex={0}
-      className={cn(
-        'rlc-event',
-        `rlc-event--${variant}`,
-        isCustom && 'rlc-event--custom',
-        info.isHovered && 'rlc-event--hovered',
-        continuesBefore && 'rlc-event--continues-before',
-        continuesAfter && 'rlc-event--continues-after',
-        isCompact && 'rlc-event--compact',
-      )}
-      style={{ ...itemColors(item.bgColor, item.textColor), ...style }}
+      className={className}
+      style={colors}
       onClick={onClick}
       onKeyDown={clickOnEnterOrSpace}
       onMouseEnter={hoverable ? () => ctx.setHoveredKey(n.key) : undefined}
       onMouseLeave={hoverable ? () => ctx.setHoveredKey(null) : undefined}
       onPointerEnter={onPointerEnter}
       onPointerLeave={ctx.hideTooltip}
-      onPointerDown={ctx.hideTooltip}
+      onPointerDown={onPointerDown}
+      // Images and links inside an item are not dragged on their own.
+      onDragStart={draggable ? (event) => event.preventDefault() : undefined}
       onFocus={onFocus}
       onBlur={onBlur}
     >
       {content}
+      {resizable && (
+        <div
+          className="rlc-event__resize"
+          aria-hidden="true"
+          onPointerDown={onResizePointerDown}
+        />
+      )}
     </div>
   );
 }

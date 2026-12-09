@@ -11,6 +11,7 @@ import {
   toDate,
   toDateKey,
 } from '../core/date';
+import { hasOwnEnd } from '../core/drag';
 import { itemsOnDay, normalizeItems } from '../core/items';
 import { getCollapsedCells } from '../core/layout';
 import type {
@@ -20,6 +21,7 @@ import type {
   ColorDot,
   ResolvedLabels,
 } from '../types';
+import { useItemDrag } from './useItemDrag';
 import { useNow } from './useNow';
 import { useTooltip } from './useTooltip';
 
@@ -114,11 +116,23 @@ export function useCalendarValue<T extends CalendarItem>(
     () => (more ? itemsOnDay(items, more.date) : []),
     [items, more],
   );
+
+  const { drag, startDrag, cancelDrag } = useItemDrag({
+    props: props as CalendarProps<CalendarItem>,
+    view,
+    startHour,
+    endHour,
+    onStart: hideTooltip,
+    // The "+N more" list is hidden while its item is dragged, and closed after.
+    onEnd: () => setMore(null),
+  });
+
   // Closed when the period changes, or when its day has no items left.
   useEffect(() => {
     setMore(null);
     hideTooltip();
-  }, [view, range, hideTooltip]);
+    cancelDrag();
+  }, [view, range, hideTooltip, cancelDrag]);
   useEffect(() => {
     if (more && !moreItems.length) setMore(null);
   }, [more, moreItems]);
@@ -138,12 +152,23 @@ export function useCalendarValue<T extends CalendarItem>(
     endHour,
     colorDotsByDate,
     collapsedCells,
-    hoveredKey: props.disableHoverEffect ? null : hoveredKey,
+    hoveredKey: props.disableHoverEffect || drag ? null : hoveredKey,
     setHoveredKey,
     openMore,
-    showTooltip,
+    showTooltip: drag ? hideTooltip : showTooltip,
     hideTooltip,
     shift: (direction) => toDateKey(shiftDate(view, currentDate, direction)),
+    drag,
+    canDrag: (n) =>
+      !!props.onItemDrop &&
+      (props.isItemDraggable?.(n.item as T) ?? true) &&
+      // One day on a line has nowhere to move an all-day item to.
+      !(view === 'DAY_REVERSE' && n.isAllDay),
+    canResize: (n) =>
+      !!props.onItemResize &&
+      hasOwnEnd(n, props.activeTimeDateField) &&
+      (props.isItemResizable?.(n.item as T) ?? true),
+    startDrag,
   };
 
   return {
@@ -155,6 +180,7 @@ export function useCalendarValue<T extends CalendarItem>(
     closeMore,
     tooltip,
     hideTooltip,
+    drag,
   };
 }
 

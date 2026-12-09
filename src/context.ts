@@ -1,9 +1,10 @@
 import type { Locale } from 'date-fns';
-import { createContext, useContext } from 'react';
+import { createContext, useContext, type PointerEvent } from 'react';
 import type { DEFAULT_FORMATS } from './constants';
 import { createDateInfo } from './core/date';
 import { formatItemTime } from './core/format';
 import { isMultiDay, itemsInRange, type NormalizedItem } from './core/items';
+import type { DragMode, DragState } from './hooks/useItemDrag';
 import type { TooltipState } from './hooks/useTooltip';
 import type {
   CalendarItem,
@@ -43,6 +44,17 @@ export interface CalendarContextValue {
   hideTooltip: () => void;
   /** `yyyy-MM-dd` of the period before (-1) or after (1) the current one. */
   shift: (direction: -1 | 1) => string;
+  /** The item being dragged and where it would land. */
+  drag: DragState | null;
+  canDrag: (n: NormalizedItem) => boolean;
+  /** Whether the end of `n` can be dragged, on a piece that shows it. */
+  canResize: (n: NormalizedItem) => boolean;
+  /** Called on a press on an item that can be dragged, or on its resize handle. */
+  startDrag: (
+    event: PointerEvent<HTMLElement>,
+    n: NormalizedItem,
+    mode?: DragMode,
+  ) => void;
 }
 
 export const CalendarContext = createContext<CalendarContextValue | null>(null);

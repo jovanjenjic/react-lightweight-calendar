@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { Legend } from './components/Legend';
 import { MorePopover } from './components/MorePopover';
 import { Toolbar } from './components/Toolbar';
@@ -37,8 +37,17 @@ const VIEW_COMPONENTS: Record<CalendarView, ViewComponent> = {
 export default function Calendar<T extends CalendarItem = CalendarItem>(
   props: CalendarProps<T>,
 ) {
-  const { value, range, items, title, more, closeMore, tooltip, hideTooltip } =
-    useCalendarValue(props);
+  const {
+    value,
+    range,
+    items,
+    title,
+    more,
+    closeMore,
+    tooltip,
+    hideTooltip,
+    drag,
+  } = useCalendarValue(props);
   const View = VIEW_COMPONENTS[value.view];
   const showToolbar = !!(
     props.setCurrentDate ||
@@ -55,9 +64,13 @@ export default function Calendar<T extends CalendarItem = CalendarItem>(
           'rlc',
           `rlc--${props.theme ?? 'light'}`,
           `rlc--view-${value.view.toLowerCase().replace(/_/g, '-')}`,
+          drag && 'rlc--dragging',
+          drag?.mode === 'resize' && 'rlc--resizing',
           props.className,
         )}
-        style={props.style}
+        style={
+          drag ? { ...props.style, ...dragColor(drag.n.item) } : props.style
+        }
       >
         {showToolbar && <Toolbar title={title} range={range} />}
         <div className="rlc-body">
@@ -77,3 +90,9 @@ export default function Calendar<T extends CalendarItem = CalendarItem>(
     </CalendarContext.Provider>
   );
 }
+
+/** The color of the dragged item, for the days it would cover. */
+const dragColor = (item: CalendarItem) =>
+  (typeof item.bgColor === 'string' && item.bgColor
+    ? { '--_drag-color': item.bgColor }
+    : {}) as CSSProperties;

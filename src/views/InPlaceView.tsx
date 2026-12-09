@@ -1,3 +1,4 @@
+import { startOfHour } from 'date-fns';
 import { Fragment, useMemo, type CSSProperties } from 'react';
 import { DayHeader } from '../components/DayHeader';
 import { EventItem } from '../components/EventItem';
@@ -23,6 +24,9 @@ export function InPlaceView({
   const { days } = range;
   const hours = useHours(startHour, endHour);
   const groups = useMemo(() => groupByStartHour(items), [items]);
+  // A dragged item lands in the cell of the hour it would start in.
+  const drop = ctx.drag?.preview;
+  const dropKey = drop && toDateTimeKey(startOfHour(drop.start));
   const bodyRef = useScrollToHour(range);
 
   return (
@@ -38,7 +42,7 @@ export function InPlaceView({
           ))}
         </div>
       </div>
-      <div className="rlc-timegrid__body" ref={bodyRef}>
+      <div className="rlc-timegrid__body" ref={bodyRef} data-rlc-scroll="y">
         <div className="rlc-inplace__grid">
           {hours.map((hour) => (
             <Fragment key={hour}>
@@ -69,8 +73,12 @@ export function InPlaceView({
                       toDateKey(day) === ctx.todayKey &&
                         'rlc-inplace__cell--today',
                       collapsed && 'rlc-inplace__cell--collapsed',
+                      key === dropKey && 'rlc-inplace__cell--drop',
                     )}
                     style={{ gridColumn: i + 2 }}
+                    data-rlc-zone="hour"
+                    data-rlc-day={toDateKey(day)}
+                    data-rlc-hour={hour}
                     onClick={(event) => props.onCellClick?.(cellInfo(), event)}
                   >
                     {props.renderSlotContent && (
@@ -86,6 +94,14 @@ export function InPlaceView({
                         isAllDay={n.isAllDay}
                       />
                     ))}
+                    {drop && key === dropKey && (
+                      <EventItem
+                        n={drop}
+                        variant="chip"
+                        isAllDay={drop.isAllDay}
+                        preview
+                      />
+                    )}
                   </div>
                 );
               })}
