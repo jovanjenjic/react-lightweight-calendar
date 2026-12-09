@@ -107,10 +107,16 @@ describe('moveItem', () => {
     });
   });
 
-  it('moves items of 24 hours or more by days on the week timeline', () => {
+  it('turns a timed item of 24 hours or more into an hour on a timeline', () => {
     const n = timed(june(2, 10), june(4, 10));
     const grab: DropZone = { kind: 'allday', day: june(3) };
-    expect(moveItem(n, grab, time(5, 15))).toEqual({
+    expect(moveItem(n, grab, time(5, 15, 20))).toEqual({
+      start: june(5, 15, 15),
+      end: june(5, 16, 15),
+      allDay: false,
+    });
+    // On the all-day row it keeps its length and its times.
+    expect(moveItem(n, grab, { kind: 'allday', day: june(5) })).toEqual({
       start: june(4, 10),
       end: june(6, 10),
       allDay: false,

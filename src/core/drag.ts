@@ -68,7 +68,8 @@ const startingAt = (n: NormalizedItem, start: Date): MovedDates => ({
  * Where an item grabbed at `grab` lands when it is dropped at `drop`, like in Google
  * Calendar: it keeps its length, and the point where it was grabbed stays under the
  * pointer. A timed item dropped on the all-day row becomes an all-day item of that day;
- * an all-day item dropped on a timeline becomes a `DROP_ITEM_MINUTES` item there.
+ * an item of the all-day row dropped on a timeline, all-day or 24 hours or more, becomes
+ * a `DROP_ITEM_MINUTES` item there.
  */
 export function moveItem(
   n: NormalizedItem,
@@ -95,11 +96,9 @@ export function moveItem(
         ? shifted
         : moveByHours(n, days, drop.hour - grab.hour);
     case 'time':
-      if (n.isAllDay) return dropAllDayItem(drop, hours);
-      // Grabbed in the all-day row, so 24 hours or longer: moves by days.
-      return grab.kind === 'time'
-        ? moveOnTimeline(n, grab, drop, hours)
-        : shifted;
+      return n.isAllDay || grab.kind !== 'time'
+        ? dropFromAllDayRow(drop, hours)
+        : moveOnTimeline(n, grab, drop, hours);
   }
 }
 
@@ -120,8 +119,11 @@ function moveByHours(n: NormalizedItem, days: number, hours: number) {
   );
 }
 
-/** An all-day item on a timeline: `DROP_ITEM_MINUTES` from the slot under the pointer. */
-function dropAllDayItem(drop: TimeZone, hours: VisibleHours): MovedDates {
+/**
+ * An item of the all-day row on a timeline: `DROP_ITEM_MINUTES` from the slot under the
+ * pointer.
+ */
+function dropFromAllDayRow(drop: TimeZone, hours: VisibleHours): MovedDates {
   const { first, last } = visibleMinutes(hours);
   const slot = Math.floor(drop.minute / DRAG_SNAP_MINUTES) * DRAG_SNAP_MINUTES;
   const start = atMinute(

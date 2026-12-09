@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.3.0
+
+### Changed
+
+- Timed items of 24 hours or more, which are in the all-day row, become an hour long
+  when dropped on a timeline, like all-day items. Before, they kept their length and
+  moved by days, so there was no way to shorten them. On the all-day row they still
+  keep their length and their times.
+
 ## 3.2.0
 
 ### New

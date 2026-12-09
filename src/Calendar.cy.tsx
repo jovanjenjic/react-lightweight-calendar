@@ -795,8 +795,8 @@ describe('Calendar', () => {
         onResize?: (info: ItemDropInfo<Item>) => void;
       },
     ) {
-      const { onDrop, onResize, ...rest } = props;
-      const [data, setData] = useState(items);
+      const { onDrop, onResize, data: initial = items, ...rest } = props;
+      const [data, setData] = useState(initial);
       const update = (info: ItemDropInfo<Item>) =>
         setData((list) =>
           list.map((x) => (x === info.item ? info.updatedItem : x)),
@@ -974,6 +974,38 @@ describe('Calendar', () => {
           expect(info.end).to.deep.equal(new Date(2025, 5, 5, 11, 15));
           expect(info.updatedItem.allDay).to.equal(false);
         });
+    });
+
+    it('turns a timed item of 24 hours or more into an hour on the timeline', () => {
+      const onDrop = cy.stub().as('drop');
+      const workshop: Item = {
+        id: 'workshop',
+        title: 'Workshop',
+        start: at(2, 10),
+        end: at(4, 10),
+      };
+      cy.mount(<Draggable data={[...items, workshop]} onDrop={onDrop} />);
+      cy.get('.rlc-timegrid__allday .rlc-event:contains("Workshop")').then(
+        ($item) => {
+          grab($item[0]);
+          const target = timeline('2025-06-05', 15 * 60 + 20);
+          moveTo(target);
+          release(target);
+        },
+      );
+      cy.get('@drop')
+        .its('lastCall.args.0')
+        .should((info) => {
+          expect(info.allDay).to.equal(false);
+          expect(info.start).to.deep.equal(new Date(2025, 5, 5, 15, 15));
+          expect(info.end).to.deep.equal(new Date(2025, 5, 5, 16, 15));
+        });
+      cy.get('.rlc-timegrid__allday .rlc-event:contains("Workshop")').should(
+        'not.exist',
+      );
+      cy.get('.rlc-timegrid__events .rlc-event:contains("Workshop")').should(
+        'exist',
+      );
     });
 
     it('keeps the grabbed day of a multi-day item under the pointer, across weeks', () => {

@@ -207,8 +207,9 @@ time, and stays faded in its place until you drop it.
   one stays under the pointer. They can run past midnight into the day before or after.
 - Multi-day items move by whole days and keep their length, also across weeks. Items
   in the "+N more" list can be dragged out of it.
-- A timed item dropped on the all-day row becomes an all-day item of that day. An
-  all-day item dropped on a timeline becomes an hour there.
+- A timed item dropped on the all-day row becomes an all-day item of that day. An item
+  of the all-day row dropped on a timeline becomes an hour there: all-day items, and
+  timed items of 24 hours or more.
 - Near the edge of a view that scrolls, dragging scrolls it. Escape cancels. On touch
   screens, press and hold an item to pick it up.
 
